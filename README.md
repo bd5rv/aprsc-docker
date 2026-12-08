@@ -59,10 +59,10 @@ docker run -d \
 
 **Available tags:**
 - `latest` - Latest stable release
-- `2.1.20-gfb006f9` - Specific version with git hash
-- `2.1.20` - Semantic version
-- `2.1` - Major.minor version
-- `2` - Major version
+- `3.0.2-g50353cb` - Specific version with git hash
+- `3.0.2` - Semantic version
+- `3.0` - Major.minor version
+- `3` - Major version
 
 **Docker Hub:** https://hub.docker.com/r/bd5rv/aprsc
 
@@ -387,7 +387,7 @@ The final Docker image is extremely compact:
 |-----------|------|-------------|
 | Alpine Linux base | 8.44 MB | Minimal Linux distribution |
 | aprsc binary & web files | 1.78 MB | Server program and monitoring interface |
-| Runtime dependencies | 981 KB | libevent, openssl, libcap, tini |
+| Runtime dependencies | ~1.1 MB | libevent, openssl, libcap, protobuf-c, tini |
 | Configuration & user | ~8 KB | Config template and user setup |
 
 ### Why So Small?

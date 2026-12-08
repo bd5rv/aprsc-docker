@@ -17,6 +17,8 @@ DOCKERHUB_USERNAME="${DOCKERHUB_USERNAME:-bd5rv}"
 IMAGE_NAME="aprsc"
 PLATFORMS="linux/amd64,linux/arm64,linux/arm/v7"
 BUILDER_NAME="aprsc-multiarch-builder"
+# Upstream aprsc revision to build (branch, tag or commit SHA)
+APRSC_REF="${APRSC_REF:-main}"
 
 echo -e "${BLUE}========================================${NC}"
 echo -e "${BLUE}Multi-Architecture Docker Build & Push${NC}"
@@ -28,7 +30,7 @@ echo -e "${YELLOW}Detecting aprsc version...${NC}"
 
 # Build a fresh temporary image to detect the latest upstream version
 echo -e "${YELLOW}Building temporary image for version detection...${NC}"
-docker build --no-cache --quiet --target builder -t aprsc-version-detect:tmp . > /dev/null 2>&1 || true
+docker build --no-cache --quiet --target builder --build-arg APRSC_REF="${APRSC_REF}" -t aprsc-version-detect:tmp . > /dev/null 2>&1 || true
 APRSC_FULL_VERSION=$(docker run --rm aprsc-version-detect:tmp /tmp/aprsc-install/opt/aprsc/sbin/aprsc --version 2>&1 | grep -oP 'aprsc \K[0-9]+\.[0-9]+\.[0-9]+(-g[0-9a-f]+)?' | head -1 || echo "")
 docker rmi aprsc-version-detect:tmp > /dev/null 2>&1 || true
 
@@ -68,6 +70,7 @@ LATEST_TAG="${DOCKERHUB_USERNAME}/${IMAGE_NAME}:latest"
 echo -e "${BLUE}Build Configuration:${NC}"
 echo "  Repository: ${DOCKERHUB_USERNAME}/${IMAGE_NAME}"
 echo "  Version: ${APRSC_FULL_VERSION}"
+echo "  Upstream ref: ${APRSC_REF}"
 echo "  Platforms: ${PLATFORMS}"
 echo ""
 echo -e "${BLUE}Tags to be created:${NC}"
@@ -154,6 +157,7 @@ START_TIME=$(date +%s)
 docker buildx build \
     --no-cache \
     --platform ${PLATFORMS} \
+    --build-arg APRSC_REF="${APRSC_REF}" \
     --push \
     -t ${FULL_GIT_TAG} \
     -t ${SEMANTIC_TAG} \

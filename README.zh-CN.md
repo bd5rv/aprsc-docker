@@ -46,10 +46,10 @@ docker run -d \
 
 **可用标签：**
 - `latest` - 最新稳定版本
-- `2.1.20-gfb006f9` - 包含 git hash 的特定版本
-- `2.1.20` - 语义版本
-- `2.1` - 主版本.次版本
-- `2` - 主版本
+- `3.0.2-g50353cb` - 包含 git hash 的特定版本
+- `3.0.2` - 语义版本
+- `3.0` - 主版本.次版本
+- `3` - 主版本
 
 **Docker Hub:** https://hub.docker.com/r/bd5rv/aprsc
 
@@ -373,7 +373,7 @@ aprsc-docker/
 |------|------|------|
 | Alpine Linux 基础镜像 | 8.44 MB | 极简 Linux 发行版 |
 | aprsc 程序和 Web 文件 | 1.78 MB | 服务器主程序和监控界面 |
-| 运行时依赖 | 981 KB | libevent, openssl, libcap, tini |
+| 运行时依赖 | ~1.1 MB | libevent, openssl, libcap, protobuf-c, tini |
 | 配置和用户 | ~8 KB | 配置文件模板和用户设置 |
 
 ### 为什么这么小？

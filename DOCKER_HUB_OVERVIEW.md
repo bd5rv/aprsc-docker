@@ -46,10 +46,10 @@ Get your passcode at: https://apps.magicbug.co.uk/passcode/
 ## 📦 Available Tags
 
 - `latest` - Latest stable release
-- `2.1.19-g6d55570` - Specific version with git hash
-- `2.1.19` - Semantic version
-- `2.1` - Major.minor version
-- `2` - Major version
+- `3.0.2-g50353cb` - Specific version with git hash
+- `3.0.2` - Semantic version
+- `3.0` - Major.minor version
+- `3` - Major version
 
 ## 🏗️ Multi-Architecture Support
 
@@ -330,9 +330,9 @@ Issues and Pull Requests welcome at: https://github.com/bd5rv/aprsc-docker
 ## 🏷️ Version Information
 
 This image is based on:
-- **aprsc**: v2.1.19-g6d55570
-- **Alpine Linux**: 3.20
-- **Image Size**: 4.8 MB (download) / 11.2 MB (uncompressed)
+- **aprsc**: v3.0.2-g50353cb
+- **Alpine Linux**: 3.25
+- **Image Size**: 11.7 MB (uncompressed)
 
 ---
 

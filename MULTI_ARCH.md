@@ -177,10 +177,10 @@ The script will:
 2. Create/use a buildx builder named `aprsc-multiarch-builder`
 3. Build for all three platforms: linux/amd64, linux/arm64, linux/arm/v7
 4. Push to Docker Hub with multiple tags:
-   - `2.1.19-g6d55570` (full version with git hash)
-   - `2.1.19` (semantic version)
-   - `2.1` (major.minor)
-   - `2` (major)
+   - `3.0.2-g50353cb` (full version with git hash)
+   - `3.0.2` (semantic version)
+   - `3.0` (major.minor)
+   - `3` (major)
    - `latest`
 
 **Build time**: Approximately 15-20 minutes for all platforms

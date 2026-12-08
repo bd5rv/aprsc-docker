@@ -8,6 +8,9 @@ ARG TARGETPLATFORM
 ARG BUILDPLATFORM
 ARG TARGETARCH
 
+# Upstream aprsc source revision (branch, tag or commit SHA)
+ARG APRSC_REF=main
+
 # Display build information for debugging
 RUN echo "Building on $BUILDPLATFORM for $TARGETPLATFORM (arch: $TARGETARCH)"
 
@@ -22,11 +25,14 @@ RUN apk add --no-cache \
     openssl-dev \
     lksctp-tools-dev \
     libcap-dev \
+    protobuf-c-dev \
+    protobuf-c-compiler \
     perl
 
 # Clone aprsc source code from GitHub
 WORKDIR /tmp
-RUN git clone https://github.com/hessu/aprsc.git
+RUN git clone https://github.com/hessu/aprsc.git aprsc && \
+    cd /tmp/aprsc && git checkout "${APRSC_REF}"
 
 # Compile and install
 WORKDIR /tmp/aprsc/src
@@ -49,6 +55,7 @@ RUN apk add --no-cache \
     libcrypto3 \
     lksctp-tools \
     libcap \
+    protobuf-c \
     tini
 
 # Copy compiled files from builder stage

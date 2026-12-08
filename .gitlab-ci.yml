@@ -115,6 +115,12 @@ build-multiarch:
 
   script:
     - |
+      # Load upstream revision for a reproducible build
+      if [ -f .gitlab/build-flags.env ]; then
+        source .gitlab/build-flags.env
+        echo "Upstream ref to build: ${UPSTREAM_SHA:-main}"
+      fi
+
       # Check if build is needed
       if [ "$FORCE_BUILD" = "true" ]; then
         echo "Force build enabled via pipeline variable"
@@ -146,6 +152,7 @@ build-multiarch:
       docker buildx build \
         --platform linux/amd64 \
         --load \
+        --build-arg APRSC_REF="${UPSTREAM_SHA:-main}" \
         -t ${DOCKERHUB_IMAGE}:test \
         .
 
@@ -162,6 +169,7 @@ build-multiarch:
 
       # Save version info
       echo "VERSION=$VERSION" > .gitlab/version.env
+      echo "APRSC_REF=${UPSTREAM_SHA:-main}" >> .gitlab/version.env
       echo "BUILD_TIMESTAMP=$(date -u +%Y%m%d_%H%M%S)" >> .gitlab/version.env
 
       # Parse semantic version
