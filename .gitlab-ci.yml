@@ -430,11 +430,26 @@ sync-to-github:
     - git config --global user.name "GitLab CI"
     - git config --global user.email "ci@dev.myhamplace.com"
 
-    # Setup SSH for GitHub
+    # Setup SSH for GitHub. GITHUB_SSH_PRIVATE_KEY is a File-type CI
+    # variable, so it holds a path in the job; a plain variable would hold
+    # the key itself. Blank lines (a leading newline is easy to introduce
+    # when pasting a key) make ssh reject the key with "error in
+    # libcrypto", so drop them.
     - mkdir -p ~/.ssh
     - chmod 700 ~/.ssh
-    - echo "$GITHUB_SSH_PRIVATE_KEY" > ~/.ssh/id_rsa
-    - chmod 600 ~/.ssh/id_rsa
+    - |
+      if [ -f "$GITHUB_SSH_PRIVATE_KEY" ]; then
+        KEY_SOURCE="$GITHUB_SSH_PRIVATE_KEY"
+      else
+        KEY_SOURCE=$(mktemp)
+        printf '%s\n' "$GITHUB_SSH_PRIVATE_KEY" > "$KEY_SOURCE"
+      fi
+      sed -e '/^[[:space:]]*$/d' "$KEY_SOURCE" > ~/.ssh/id_rsa
+      chmod 600 ~/.ssh/id_rsa
+      if ! ssh-keygen -y -f ~/.ssh/id_rsa > /dev/null 2>&1; then
+        echo "ERROR: GITHUB_SSH_PRIVATE_KEY does not hold a usable private key"
+        exit 1
+      fi
     - ssh-keyscan github.com >> ~/.ssh/known_hosts
     - chmod 644 ~/.ssh/known_hosts
 

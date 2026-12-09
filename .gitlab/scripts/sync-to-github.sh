@@ -114,8 +114,8 @@ $(printf '  - %s\n' "${EXCLUDE_PATTERNS[@]}")"
         echo "✓ Pushed successfully"
     else
         echo "✗ Failed to push"
-        git checkout "$CURRENT_BRANCH"
-        git branch -D "$TEMP_BRANCH"
+        git checkout -q "$CURRENT_BRANCH" 2>/dev/null || git checkout -q --detach
+        git branch -D "$TEMP_BRANCH" 2>/dev/null || true
         exit 1
     fi
 
@@ -127,8 +127,9 @@ $(printf '  - %s\n' "${EXCLUDE_PATTERNS[@]}")"
     # Return to original branch
     echo ""
     echo "Cleaning up..."
-    git checkout "$CURRENT_BRANCH"
-    git branch -D "$TEMP_BRANCH"
+    # The CI checkout may be a detached HEAD, so do not insist on the branch
+    git checkout -q "$CURRENT_BRANCH" 2>/dev/null || git checkout -q --detach
+    git branch -D "$TEMP_BRANCH" 2>/dev/null || true
     echo "✓ Temporary branch deleted"
 fi
 
