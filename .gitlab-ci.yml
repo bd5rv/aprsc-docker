@@ -148,15 +148,17 @@ build-multiarch:
       echo "Platforms: $BUILD_PLATFORMS"
       echo "=========================================="
 
-      # Build for AMD64 first (for testing)
+      # Build for AMD64 first (for testing). Push it as :test so that the
+      # test jobs can pull it - each job gets its own dind daemon, so an
+      # image loaded only in this job can not be used by the test stage.
       docker buildx build \
         --platform linux/amd64 \
-        --load \
+        --push \
         --build-arg APRSC_REF="${UPSTREAM_SHA:-main}" \
         -t ${DOCKERHUB_IMAGE}:test \
         .
 
-      echo "✓ AMD64 image built and loaded"
+      echo "✓ AMD64 image built and pushed as :test"
 
       # Extract version from built image
       VERSION=$(docker run --rm ${DOCKERHUB_IMAGE}:test /opt/aprsc/sbin/aprsc --version 2>&1 | grep -oP 'aprsc \K[0-9]+\.[0-9]+\.[0-9]+(-g[0-9a-f]+)?' | head -1)
@@ -193,7 +195,9 @@ build-multiarch:
 
   tags:
     - docker-privileged
-  timeout: 30m
+  # A no-cache amd64 build (apk + gcc under the runner's network) needs
+  # well over 30 minutes on the shared runner.
+  timeout: 90m
 
 # ============================================================
 # Stage 3: Test Suite
@@ -322,7 +326,9 @@ push-to-dockerhub:
       when: on_success
   tags:
     - docker-privileged
-  timeout: 25m
+  # The push job rebuilds all three platforms without cache, two of them
+  # under QEMU emulation: allow for a long run.
+  timeout: 150m
 
 # ============================================================
 # Stage 5: Sync to GitHub
