@@ -160,8 +160,8 @@ build-multiarch:
 
       echo "✓ AMD64 image built and pushed as :test"
 
-      # Extract version from built image
-      VERSION=$(docker run --rm ${DOCKERHUB_IMAGE}:test /opt/aprsc/sbin/aprsc --version 2>&1 | grep -oP 'aprsc \K[0-9]+\.[0-9]+\.[0-9]+(-g[0-9a-f]+)?' | head -1)
+      # Extract version from built image (busybox grep has no -P, use sed)
+      VERSION=$(docker run --rm ${DOCKERHUB_IMAGE}:test /opt/aprsc/sbin/aprsc --version 2>&1 | sed -n 's/^aprsc \([0-9][0-9.]*\(-g[0-9a-f]\{1,\}\)\?\).*$/\1/p' | head -1)
       echo "Detected version: $VERSION"
 
       if [ -z "$VERSION" ]; then

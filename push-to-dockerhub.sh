@@ -31,13 +31,19 @@ echo -e "${YELLOW}Detecting aprsc version...${NC}"
 # Build a fresh temporary image to detect the latest upstream version
 echo -e "${YELLOW}Building temporary image for version detection...${NC}"
 docker build --no-cache --quiet --target builder --build-arg APRSC_REF="${APRSC_REF}" -t aprsc-version-detect:tmp . > /dev/null 2>&1 || true
-APRSC_FULL_VERSION=$(docker run --rm aprsc-version-detect:tmp /tmp/aprsc-install/opt/aprsc/sbin/aprsc --version 2>&1 | grep -oP 'aprsc \K[0-9]+\.[0-9]+\.[0-9]+(-g[0-9a-f]+)?' | head -1 || echo "")
+# Prints the version of an aprsc binary from its --version output. busybox
+# grep has no -P, so this uses sed and works in the alpine CI images too.
+aprsc_version() {
+    sed -n 's/^aprsc \([0-9][0-9.]*\(-g[0-9a-f]\{1,\}\)\?\).*$/\1/p' | head -1
+}
+
+APRSC_FULL_VERSION=$(docker run --rm aprsc-version-detect:tmp /tmp/aprsc-install/opt/aprsc/sbin/aprsc --version 2>&1 | aprsc_version || echo "")
 docker rmi aprsc-version-detect:tmp > /dev/null 2>&1 || true
 
 # Fallback to existing local build if temporary build failed
 if [ -z "$APRSC_FULL_VERSION" ]; then
     echo -e "${YELLOW}Falling back to existing local build...${NC}"
-    APRSC_FULL_VERSION=$(docker run --rm aprsc-docker-aprsc:latest /opt/aprsc/sbin/aprsc --version 2>/dev/null | grep -oP 'aprsc \K[0-9]+\.[0-9]+\.[0-9]+(-g[0-9a-f]+)?' | head -1 || echo "")
+    APRSC_FULL_VERSION=$(docker run --rm aprsc-docker-aprsc:latest /opt/aprsc/sbin/aprsc --version 2>/dev/null | aprsc_version || echo "")
 fi
 
 # Final fallback
