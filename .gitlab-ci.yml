@@ -189,16 +189,18 @@ build-multiarch:
 
       echo "✓ AMD64 image built and pushed as :test"
 
-      # Extract version from built image. Pure bash: the job shell runs with
-      # pipefail, so a 'grep -P' (absent in busybox) or an early-closing
-      # 'head' (SIGPIPE) would fail the job here.
+      # Extract version from built image. The job script runs under
+      # /bin/sh: keep this POSIX (no grep -P, no bash here-strings) and
+      # avoid an early-closing 'head' under pipefail.
       RAW_VERSION=$(docker run --rm ${DOCKERHUB_IMAGE}:test /opt/aprsc/sbin/aprsc --version 2>&1 || true)
       VERSION=""
       while IFS= read -r line; do
         case "$line" in
           aprsc\ [0-9]*) VERSION="${line#aprsc }"; VERSION="${VERSION%% *}"; break ;;
         esac
-      done <<< "$RAW_VERSION"
+      done <<VERSIONEOF
+      $RAW_VERSION
+      VERSIONEOF
       echo "Detected version: $VERSION"
 
       if [ -z "$VERSION" ]; then
