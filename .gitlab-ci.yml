@@ -66,7 +66,7 @@ detect-upstream-changes:
     # Run on push to main
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
   tags:
-    - docker
+    - docker-privileged
 
 # ============================================================
 # Stage 2: Build Multi-Architecture Images
@@ -192,7 +192,7 @@ build-multiarch:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
 
   tags:
-    - docker
+    - docker-privileged
   timeout: 30m
 
 # ============================================================
@@ -224,7 +224,7 @@ test-basic:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
       when: on_success
   tags:
-    - docker
+    - docker-privileged
   timeout: 10m
 
 # Test 3.2: APRS-IS Connection Test
@@ -252,7 +252,7 @@ test-aprs-connection:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
       when: on_success
   tags:
-    - docker
+    - docker-privileged
   timeout: 10m
 
 # Test 3.3: Web Interface Test
@@ -280,7 +280,7 @@ test-web-interface:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
       when: on_success
   tags:
-    - docker
+    - docker-privileged
   timeout: 10m
 
 # ============================================================
@@ -321,7 +321,7 @@ push-to-dockerhub:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
       when: on_success
   tags:
-    - docker
+    - docker-privileged
   timeout: 25m
 
 # ============================================================
@@ -365,7 +365,7 @@ sync-to-github:
       when: on_success
 
   tags:
-    - docker
+    - docker-privileged
   timeout: 5m
 
 # ============================================================
