@@ -27,8 +27,13 @@ echo ""
 echo "Fetching latest from GitLab..."
 git fetch origin --prune --tags
 
-# Get current branch name
-CURRENT_BRANCH=$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo "main")
+# Get current branch name. GitLab checks out a detached HEAD, where
+# 'rev-parse --abbrev-ref HEAD' prints just "HEAD" - pushing to that would
+# create a branch called HEAD on GitHub instead of updating main.
+CURRENT_BRANCH=$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo "")
+if [ -z "$CURRENT_BRANCH" ] || [ "$CURRENT_BRANCH" = "HEAD" ]; then
+    CURRENT_BRANCH="${CI_DEFAULT_BRANCH:-main}"
+fi
 echo "Current branch: $CURRENT_BRANCH"
 
 # Check for exclude file
@@ -83,16 +88,35 @@ else
     echo "Creating temporary branch: $TEMP_BRANCH"
     git checkout -b "$TEMP_BRANCH" "origin/$CURRENT_BRANCH"
 
-    # Remove excluded files
+    # Remove excluded files. No pipelines here: with pipefail, an early
+    # exiting 'grep -q' can make the whole pipeline fail and the removal be
+    # skipped silently.
     echo ""
     echo "Removing excluded files..."
     for pattern in "${EXCLUDE_PATTERNS[@]}"; do
-        # Use git rm with --ignore-unmatch to avoid errors if file doesn't exist
-        if git ls-files | grep -q "$pattern"; then
-            git rm -r --ignore-unmatch "$pattern" || true
-            echo "  ✓ Removed: $pattern"
+        removed=$(git ls-files -- "$pattern" | wc -l)
+        if [ "$removed" -gt 0 ]; then
+            # -f: a local modification of a GitLab-only file (the sync
+            # script itself, typically) must not keep it in the mirror
+            git rm -r -q -f --ignore-unmatch "$pattern" || true
+            echo "  ✓ Removed: $pattern ($removed files)"
         fi
     done
+
+    # Make sure nothing which should stay in GitLab went through
+    LEAKED=""
+    for pattern in "${EXCLUDE_PATTERNS[@]}"; do
+        remaining=$(git ls-files -- "$pattern" | wc -l)
+        if [ "$remaining" -gt 0 ]; then
+            LEAKED="$LEAKED $pattern"
+        fi
+    done
+    if [ -n "$LEAKED" ]; then
+        echo "✗ Excluded paths are still in the tree:$LEAKED"
+        git checkout -q "$CURRENT_BRANCH" 2>/dev/null || git checkout -q --detach
+        git branch -D "$TEMP_BRANCH" 2>/dev/null || true
+        exit 1
+    fi
 
     # Commit changes if any files were removed
     if ! git diff --cached --quiet; then
