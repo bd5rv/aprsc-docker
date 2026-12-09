@@ -4,6 +4,9 @@
 set -e
 
 IMAGE="${DOCKERHUB_IMAGE:-bd5rv/aprsc}:test"
+# Host to reach the published ports on. The docker daemon may not be on
+# localhost: in GitLab CI the dind service is reached as "docker".
+TEST_HOST="${TEST_HOST:-localhost}"
 
 echo "=========================================="
 echo "Web Interface Tests"
@@ -33,7 +36,7 @@ fi
 # Test 1: HTTP status endpoint
 echo ""
 echo "Test 1: HTTP status page"
-HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:14501/ 2>/dev/null || echo "000")
+HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" http://${TEST_HOST}:14501/ 2>/dev/null || echo "000")
 
 if [ "$HTTP_CODE" = "200" ]; then
     echo "✓ HTTP status page accessible (HTTP $HTTP_CODE)"
@@ -49,7 +52,7 @@ fi
 # Test 2: JSON status endpoint
 echo ""
 echo "Test 2: JSON status endpoint"
-STATUS_JSON=$(curl -s http://localhost:14501/status.json 2>/dev/null || echo "{}")
+STATUS_JSON=$(curl -s http://${TEST_HOST}:14501/status.json 2>/dev/null || echo "{}")
 
 if echo "$STATUS_JSON" | grep -q '"server"'; then
     echo "✓ JSON status endpoint working"
@@ -87,14 +90,18 @@ fi
 echo ""
 echo "Test 4: Testing other HTTP endpoints"
 
-# Test /status (HTML version)
-STATUS_HTML_CODE=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:14501/status 2>/dev/null || echo "000")
-if [ "$STATUS_HTML_CODE" = "200" ]; then
-    echo "✓ /status endpoint accessible"
+# Test /status.json (the HTML status page was removed in aprsc 3: the
+# web interface is a single page app served from /)
+STATUS_JSON_CODE=$(curl -s -o /dev/null -w "%{http_code}" http://${TEST_HOST}:14501/status.json 2>/dev/null || echo "000")
+if [ "$STATUS_JSON_CODE" = "200" ]; then
+    echo "✓ /status.json endpoint accessible"
+else
+    echo "✗ /status.json endpoint returned HTTP ${STATUS_JSON_CODE}"
+    exit 1
 fi
 
 # Test root path
-ROOT_CODE=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:14501/ 2>/dev/null || echo "000")
+ROOT_CODE=$(curl -s -o /dev/null -w "%{http_code}" http://${TEST_HOST}:14501/ 2>/dev/null || echo "000")
 if [ "$ROOT_CODE" = "200" ]; then
     echo "✓ Root path accessible"
 fi
@@ -120,7 +127,7 @@ fi
 # Test 6: Response time check
 echo ""
 echo "Test 6: Response time check"
-TIME_TOTAL=$(curl -s -o /dev/null -w "%{time_total}" http://localhost:14501/status.json 2>/dev/null || echo "0")
+TIME_TOTAL=$(curl -s -o /dev/null -w "%{time_total}" http://${TEST_HOST}:14501/status.json 2>/dev/null || echo "0")
 echo "Response time: ${TIME_TOTAL}s"
 
 if [ "$TIME_TOTAL" != "0" ]; then

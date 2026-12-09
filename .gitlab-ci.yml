@@ -285,6 +285,10 @@ test-aprs-connection:
           sleep 5
         }
       done
+  variables:
+    # The dind service publishes the container ports, not this job
+    # container's localhost
+    TEST_HOST: "docker"
   script:
     - bash .gitlab/scripts/test-aprs-is.sh
   rules:
@@ -313,6 +317,10 @@ test-web-interface:
           sleep 5
         }
       done
+  variables:
+    # The dind service publishes the container ports, not this job
+    # container's localhost
+    TEST_HOST: "docker"
   script:
     - bash .gitlab/scripts/test-web.sh
   rules:

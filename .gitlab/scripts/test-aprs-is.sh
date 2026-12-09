@@ -4,6 +4,9 @@
 set -e
 
 IMAGE="${DOCKERHUB_IMAGE:-bd5rv/aprsc}:test"
+# Host to reach the published ports on. The docker daemon may not be on
+# localhost: in GitLab CI the dind service is reached as "docker".
+TEST_HOST="${TEST_HOST:-localhost}"
 
 echo "=========================================="
 echo "APRS-IS Connection Tests"
@@ -53,7 +56,7 @@ fi
 (
     echo "user CITEST pass -1 vers test-script 1.0"
     sleep 5
-) | timeout 10 nc localhost 14580 > /tmp/aprs-connection-test.log 2>&1 || true
+) | timeout 10 nc "${TEST_HOST}" 14580 > /tmp/aprs-connection-test.log 2>&1 || true
 
 if [ -f /tmp/aprs-connection-test.log ]; then
     echo "Connection test output:"
@@ -84,7 +87,7 @@ fi
 echo ""
 echo "Test 4: Checking web interface status"
 if command -v curl &> /dev/null; then
-    STATUS_JSON=$(curl -s http://localhost:14501/status.json 2>/dev/null || echo "{}")
+    STATUS_JSON=$(curl -s http://${TEST_HOST}:14501/status.json 2>/dev/null || echo "{}")
 
     if echo "$STATUS_JSON" | grep -q "server"; then
         echo "✓ Web interface accessible"
