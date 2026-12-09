@@ -19,6 +19,9 @@ variables:
   # Build platforms
   BUILD_PLATFORMS: "linux/amd64,linux/arm64,linux/arm/v7"
 
+  # Deep enough history to tell whether a commit changed the image inputs
+  GIT_DEPTH: "50"
+
   # Upstream tracking file
   UPSTREAM_STATE_FILE: ".gitlab/upstream-state.txt"
 
@@ -161,6 +164,24 @@ build-multiarch:
       else
         echo "No build flags found, building anyway"
         BUILD_NEEDED=true
+      fi
+
+      # A change to this repository's image inputs (Dockerfile, entrypoint,
+      # check scripts) must also rebuild. Otherwise the test jobs would keep
+      # validating the previous pipeline's :test image and the new entrypoint
+      # would ship untested.
+      if [ "$BUILD_NEEDED" != "true" ]; then
+        BASE_SHA="${CI_COMMIT_BEFORE_SHA:-}"
+        if [ -n "$BASE_SHA" ] && git rev-parse --verify -q "$BASE_SHA^{commit}" >/dev/null 2>&1; then
+          CHANGED=$(git diff --name-only "$BASE_SHA" "$CI_COMMIT_SHA" -- \
+            Dockerfile entrypoint.sh check .dockerignore 2>/dev/null || true)
+          if [ -n "$CHANGED" ]; then
+            echo "Image inputs changed in this commit:"
+            echo "$CHANGED"
+            BUILD_NEEDED=true
+            UPSTREAM_SHA="${UPSTREAM_SHA:-main}"
+          fi
+        fi
       fi
 
       # Exit early if build not needed
@@ -395,6 +416,11 @@ push-to-dockerhub:
       # Use existing push script (non-interactive mode)
       export CI_MODE=true
       export DOCKERHUB_USERNAME="${DOCKERHUB_USERNAME}"
+      # Build the exact upstream revision that was built and tested in this
+      # pipeline (dotenv artifact from build-multiarch), not whatever upstream
+      # main happens to be now.
+      export APRSC_REF="${APRSC_REF:-main}"
+      echo "Publishing aprsc ref: $APRSC_REF (version ${VERSION:-unknown})"
       bash push-to-dockerhub.sh
   rules:
     - if: $CI_PIPELINE_SOURCE == "schedule"
@@ -438,13 +464,17 @@ sync-to-github:
     - mkdir -p ~/.ssh
     - chmod 700 ~/.ssh
     - |
-      if [ -f "$GITHUB_SSH_PRIVATE_KEY" ]; then
+      if [ -f "$GITHUB_SSH_PRIVATE_KEY" ] 2>/dev/null; then
         KEY_SOURCE="$GITHUB_SSH_PRIVATE_KEY"
       else
         KEY_SOURCE=$(mktemp)
         printf '%s\n' "$GITHUB_SSH_PRIVATE_KEY" > "$KEY_SOURCE"
       fi
       sed -e '/^[[:space:]]*$/d' "$KEY_SOURCE" > ~/.ssh/id_rsa
+      # busybox sed does not add the final newline the key needs
+      if [ -n "$(tail -c 1 ~/.ssh/id_rsa)" ]; then
+        echo >> ~/.ssh/id_rsa
+      fi
       chmod 600 ~/.ssh/id_rsa
       if ! ssh-keygen -y -f ~/.ssh/id_rsa > /dev/null 2>&1; then
         echo "ERROR: GITHUB_SSH_PRIVATE_KEY does not hold a usable private key"
