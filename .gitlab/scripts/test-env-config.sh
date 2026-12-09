@@ -52,16 +52,16 @@ run_case "defaults"
 
 # 2. Minimal production style configuration
 run_case "server identity + uplink" \
-    -e APRSC_SERVER_ID=BD5RV \
-    -e APRSC_PASSCODE=21236 \
-    -e APRSC_MY_ADMIN="Michael Chen, BD5RV" \
-    -e APRSC_MY_EMAIL=michael@bd5rv.info \
+    -e APRSC_SERVER_ID=N0CALL \
+    -e APRSC_PASSCODE=12345 \
+    -e APRSC_MY_ADMIN="Test Operator, N0CALL" \
+    -e APRSC_MY_EMAIL=ops@example.com \
     -e APRSC_UPLINK_ENABLED=yes
 
 # 3. Every listener type, including the aprsc 3.x IS2 ports
 run_case "all listener types" \
-    -e APRSC_SERVER_ID=BD5RV \
-    -e APRSC_PASSCODE=21236 \
+    -e APRSC_SERVER_ID=N0CALL \
+    -e APRSC_PASSCODE=12345 \
     -e APRSC_ENABLE_FULL_FEED=yes \
     -e APRSC_ENABLE_IGATE=yes \
     -e APRSC_ENABLE_UDP_SUBMIT=yes \
@@ -72,8 +72,8 @@ run_case "all listener types" \
 
 # 4. Listener options
 run_case "listener options" \
-    -e APRSC_SERVER_ID=BD5RV \
-    -e APRSC_PASSCODE=21236 \
+    -e APRSC_SERVER_ID=N0CALL \
+    -e APRSC_PASSCODE=12345 \
     -e APRSC_LISTEN_ADDR=0.0.0.0 \
     -e APRSC_IGATE_FILTER='m/500' \
     -e APRSC_IGATE_MAX_CLIENTS=100 \
@@ -85,8 +85,8 @@ run_case "listener options" \
 
 # 5. Tuning and IS2/core directives
 run_case "tuning and IS2 options" \
-    -e APRSC_SERVER_ID=BD5RV \
-    -e APRSC_PASSCODE=21236 \
+    -e APRSC_SERVER_ID=N0CALL \
+    -e APRSC_PASSCODE=12345 \
     -e APRSC_WORKER_THREADS=4 \
     -e APRSC_STATS_INTERVAL=60 \
     -e APRSC_EXPIRY_INTERVAL=30 \
@@ -114,8 +114,8 @@ run_case "tuning and IS2 options" \
 
 # 6. IS2 uplink over SCTP with TLS
 run_case "IS2 uplink" \
-    -e APRSC_SERVER_ID=BD5RV \
-    -e APRSC_PASSCODE=21236 \
+    -e APRSC_SERVER_ID=N0CALL \
+    -e APRSC_PASSCODE=12345 \
     -e APRSC_UPLINK_ENABLED=yes \
     -e APRSC_UPLINK_IS2=yes \
     -e APRSC_UPLINK_PROTO=sctp \
@@ -125,8 +125,8 @@ run_case "IS2 uplink" \
 
 # 7. Custom ports and the escape hatches
 run_case "custom ports and extra config" \
-    -e APRSC_SERVER_ID=BD5RV \
-    -e APRSC_PASSCODE=21236 \
+    -e APRSC_SERVER_ID=N0CALL \
+    -e APRSC_PASSCODE=12345 \
     -e APRSC_FULL_FEED_PORT=20152 \
     -e APRSC_IGATE_PORT=24580 \
     -e APRSC_UDP_SUBMIT_PORT=9080 \

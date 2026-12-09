@@ -1,5 +1,6 @@
-# Configuration files (may contain sensitive information)
-# aprsc.conf  # Tracked in GitLab, excluded from GitHub
+# Configuration files (may contain a live callsign / passcode)
+# aprsc.conf stays local: use aprsc.conf.template or `make config-example`
+aprsc.conf
 
 # Log files
 logs/

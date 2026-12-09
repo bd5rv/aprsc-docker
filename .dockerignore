@@ -3,3 +3,4 @@ README.md
 .gitignore
 docker-compose.yml
 *.md
+aprsc.conf
