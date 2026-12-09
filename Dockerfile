@@ -83,7 +83,8 @@ RUN mkdir -p /var/run/aprsc /var/run/aprsc/logs /var/log/aprsc /etc/aprsc && \
 # 10152: APRS-IS full feed port (TCP/UDP)
 # 8080: UDP packet submission + HTTP position upload
 # 14501: HTTP status monitoring page
-EXPOSE 14580 10152 8080 8080/udp 14501
+# 10153/14581: optional IS2 full feed / IS2 client ports (aprsc 3.x)
+EXPOSE 14580 10152 8080 8080/udp 14501 10153 14581
 
 # Set working directory
 WORKDIR /var/run/aprsc
@@ -92,8 +93,9 @@ WORKDIR /var/run/aprsc
 ENTRYPOINT ["/sbin/tini", "--", "/usr/local/bin/entrypoint.sh"]
 
 # Health check: Verify HTTP status page is responding
+# The port follows APRSC_HTTP_STATUS_PORT (default 14501)
 HEALTHCHECK --interval=30s --timeout=10s --retries=3 --start-period=40s \
-    CMD wget --quiet --tries=1 --spider http://127.0.0.1:14501/ || exit 1
+    CMD sh -c 'wget --quiet --tries=1 --spider "http://127.0.0.1:${APRSC_HTTP_STATUS_PORT:-14501}/" || exit 1'
 
 # Start aprsc
 # Configuration will be auto-generated from environment variables if not provided

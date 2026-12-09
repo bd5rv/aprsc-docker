@@ -1,4 +1,4 @@
-.PHONY: build run stop clean logs shell config-example test-multiarch push-multiarch inspect-multiarch
+.PHONY: build run stop clean logs shell config-example test-multiarch push-multiarch inspect-multiarch check-env-coverage check-config
 
 # Build image
 build:
@@ -40,6 +40,16 @@ clean:
 # Complete deployment workflow
 deploy: config-example
 	@echo "Please edit aprsc.conf file, then run 'make run' to start service"
+
+# Verify that every aprsc configuration option is settable from an
+# environment variable (run this after every upstream aprsc bump)
+check-env-coverage:
+	@./check/check-env-coverage.sh
+
+# Validate the configuration generated from environment variables with the
+# aprsc binary (needs the image to be built)
+check-config:
+	@TEST_IMAGE=aprsc bash .gitlab/scripts/test-env-config.sh
 
 # Multi-architecture targets
 

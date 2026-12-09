@@ -30,11 +30,40 @@ image: docker:24
 
 # Pipeline stages
 stages:
+  - lint        # Repository/consistency checks (env coverage, ...)
   - detect      # Detect upstream changes
   - build       # Build multi-arch images
   - test        # Run tests
   - push        # Push to Docker Hub
   - sync        # Sync to GitHub
+
+# ============================================================
+# Stage 0: Consistency Checks
+# ============================================================
+# Every aprsc configuration option must be reachable from an environment
+# variable of entrypoint.sh. This job is what stops an aprsc upgrade from
+# silently shipping an entrypoint that can not configure the new features.
+check-env-coverage:
+  stage: lint
+  image: alpine:latest
+  before_script:
+    - |
+      for i in 1 2 3; do
+        apk add --no-cache bash curl && break || {
+          echo "Attempt $i failed, retrying..."
+          sleep 5
+        }
+      done
+  script:
+    - sh check/check-env-coverage.sh
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+    - if: $CI_PIPELINE_SOURCE == "web"
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  tags:
+    - docker-privileged
+  timeout: 10m
 
 # ============================================================
 # Stage 1: Detect Upstream Changes
@@ -160,8 +189,16 @@ build-multiarch:
 
       echo "✓ AMD64 image built and pushed as :test"
 
-      # Extract version from built image (busybox grep has no -P, use sed)
-      VERSION=$(docker run --rm ${DOCKERHUB_IMAGE}:test /opt/aprsc/sbin/aprsc --version 2>&1 | sed -n 's/^aprsc \([0-9][0-9.]*\(-g[0-9a-f]\{1,\}\)\?\).*$/\1/p' | head -1)
+      # Extract version from built image. Pure bash: the job shell runs with
+      # pipefail, so a 'grep -P' (absent in busybox) or an early-closing
+      # 'head' (SIGPIPE) would fail the job here.
+      RAW_VERSION=$(docker run --rm ${DOCKERHUB_IMAGE}:test /opt/aprsc/sbin/aprsc --version 2>&1 || true)
+      VERSION=""
+      while IFS= read -r line; do
+        case "$line" in
+          aprsc\ [0-9]*) VERSION="${line#aprsc }"; VERSION="${VERSION%% *}"; break ;;
+        esac
+      done <<< "$RAW_VERSION"
       echo "Detected version: $VERSION"
 
       if [ -z "$VERSION" ]; then
@@ -287,6 +324,37 @@ test-web-interface:
     - docker-privileged
   timeout: 10m
 
+# Test 3.4: Generated Configuration Validation
+# Parses the configuration generated from environment variables with the
+# aprsc binary itself (aprsc -y). Catches misspelled or stale directives that
+# the static env coverage check can not see.
+test-env-config:
+  stage: test
+  needs: ["build-multiarch"]
+  services:
+    - name: docker:24-dind
+      alias: docker
+  before_script:
+    - |
+      for i in 1 2 3; do
+        apk add --no-cache bash docker-cli && break || {
+          echo "Attempt $i failed, retrying..."
+          sleep 5
+        }
+      done
+  script:
+    - bash .gitlab/scripts/test-env-config.sh
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: on_success
+    - if: $CI_PIPELINE_SOURCE == "web"
+      when: on_success
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      when: on_success
+  tags:
+    - docker-privileged
+  timeout: 10m
+
 # ============================================================
 # Stage 4: Push to Docker Hub
 # ============================================================
@@ -297,6 +365,7 @@ push-to-dockerhub:
     - test-basic
     - test-aprs-connection
     - test-web-interface
+    - test-env-config
   services:
     - name: docker:24-dind
       alias: docker

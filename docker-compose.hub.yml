@@ -9,15 +9,15 @@ services:
     container_name: aprsc
     restart: unless-stopped
     ports:
-      # APRS-IS full feed port
+      # APRS-IS client / iGate port (APRSC_IGATE_PORT)
       - "14580:14580"
-      # Read-only port
+      # APRS-IS full feed port (APRSC_FULL_FEED_PORT)
       - "10152:10152"
-      # UDP packet submission port
+      # UDP packet submission port (APRSC_UDP_SUBMIT_PORT)
       - "8080:8080/udp"
-      # HTTP position upload port
+      # HTTP position upload port (APRSC_HTTP_UPLOAD_PORT)
       - "8080:8080/tcp"
-      # Web monitoring page
+      # Web monitoring page (APRSC_HTTP_STATUS_PORT)
       - "14501:14501"
     environment:
       # Server identification (CHANGE THESE!)
@@ -30,11 +30,22 @@ services:
       - APRSC_ENABLE_FULL_FEED=yes
       - APRSC_ENABLE_IGATE=yes
       - APRSC_ENABLE_UDP_SUBMIT=yes
+      # - APRSC_ENABLE_IS2_FULL_FEED=no      # aprsc 3.x IS2 ports
+      # - APRSC_ENABLE_IS2_IGATE=no
+      # - APRSC_ENABLE_DUPE_FEED=no
+
+      # Client port options
+      # - APRSC_IGATE_FILTER=m/500
+      # - APRSC_IGATE_MAX_CLIENTS=200
+      # - APRSC_LISTEN_ADDR=0.0.0.0           # IPv4 only
 
       # Uplink configuration (set APRSC_UPLINK_ENABLED=yes to enable)
       - APRSC_UPLINK_ENABLED=no
       # - APRSC_UPLINK_SERVER=rotate.aprs2.net
       # - APRSC_UPLINK_PORT=10152
+      # - APRSC_UPLINK_TYPE=ro                # full, ro, multiro
+      # - APRSC_UPLINK_PROTO=sctp             # tcp, udp, sctp
+      # - APRSC_UPLINK_IS2=yes                # binary IS2 upstream
 
       # Or load from .env file (copy .env.example to .env)
       # See .env.example for all available options
@@ -47,13 +58,8 @@ services:
       # Persist runtime data (only mount data subdirectory, don't override entire directory)
       - aprsc-data:/var/run/aprsc/data
 
-    # Health check: Verify the service is running and responding
-    healthcheck:
-      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://127.0.0.1:14501/"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 40s
+    # The health check is defined in the image and follows
+    # APRSC_HTTP_STATUS_PORT (default 14501), so it is not repeated here.
 
     # Resource limits (optional)
     deploy:

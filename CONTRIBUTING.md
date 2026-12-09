@@ -147,6 +147,20 @@ git push origin feature/your-feature-name
 - [ ] 日志无错误：`docker compose logs`
 - [ ] APRS 连接正常：`./test-aprs-connection.sh localhost 14580 TEST`
 - [ ] Web 界面可访问：http://localhost:14501/
+- [ ] 环境变量覆盖率检查通过：`make check-env-coverage`
+- [ ] 生成的配置可被 aprsc 解析：`make check-config`
+
+### 升级上游 aprsc 时的检查清单
+
+本项目曾经出现过这个问题：aprsc 从 2.1.20 升级到 3.0.2（新增 IS2 监听端口、IS2 对等互联和多个指令），但 `entrypoint.sh` 没有同步更新，导致新功能无法通过环境变量配置。
+
+为了避免再次发生，**每次修改 `Dockerfile` 中的 `APRSC_REF` 或上游版本时，必须完成**：
+
+1. `make check-env-coverage` —— 如果上游新增了指令、Listen 端口类型、Listen 选项或 Uplink 选项，此检查会失败并列出缺失项。此时需要在 `check/env-coverage.txt` 中登记，并在 `entrypoint.sh` 中实现对应的 `APRSC_*` 变量。
+2. 更新 `.env.example`、`ENVIRONMENT.md`、`ENVIRONMENT.zh-CN.md` 中的变量表格。
+3. `make build && make check-config` —— 用镜像中的 aprsc 本身（`aprsc -c ... -y`）解析全部生成的配置样例。
+
+CI 的 `lint` 阶段会运行 `check-env-coverage`，`test` 阶段的 `test-env-config` 作业会运行配置解析测试；两者失败都会阻止推送镜像。
 
 ## 代码风格
 
@@ -178,10 +192,12 @@ git push origin feature/your-feature-name
 
 所有 PR 和 Merge Request 都会触发自动检查：
 
-1. 多架构构建（AMD64、ARM64、ARMv7）
-2. 基础容器测试
-3. APRS-IS 连接测试
-4. Web 界面测试
+1. 环境变量覆盖率检查（`check-env-coverage`）
+2. 多架构构建（AMD64、ARM64、ARMv7）
+3. 基础容器测试
+4. APRS-IS 连接测试
+5. Web 界面测试
+6. 生成配置解析测试（`test-env-config`）
 
 ### 构建时间
 
@@ -215,6 +231,8 @@ git push origin feature/your-feature-name
 - 检测到上游更新时自动构建
 - 版本号从编译后的二进制动态提取
 - 自动推送到 Docker Hub
+
+流水线在构建前会先运行 `check/check-env-coverage.sh`（`lint` 阶段）。上游 aprsc 新增了配置项而 `entrypoint.sh` 尚未支持时，流水线会在构建阶段之前失败，而不是默默发布一个无法配置新功能的镜像。
 
 ## 处理 GitHub Pull Requests（维护者）
 

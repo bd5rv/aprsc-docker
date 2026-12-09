@@ -1,0 +1,104 @@
+# Coverage map: upstream aprsc configuration option -> environment variable
+#
+# This file is the contract between upstream aprsc and entrypoint.sh, and it is
+# enforced by check/check-env-coverage.sh (run locally with
+# `make check-env-coverage`, and on every pipeline).
+#
+# When aprsc adds a configuration option, the check fails until a row is added
+# here AND the variable is implemented in entrypoint.sh. When aprsc renames or
+# removes one, the check warns about the stale row.
+#
+# Columns: <kind> <upstream name> <environment variable>
+#
+#   kind = directive      top-level configuration directive (src/config.c cfg_cmds[])
+#          listen-type    Listen <name> <porttype> ... (2nd argument)
+#          listen-option  Listen ... option keywords
+#          uplink-type    Uplink <name> <type> ... (2nd argument)
+#          uplink-proto   Uplink ... <tcp|udp|sctp> ... (3rd argument)
+#          uplink-option  Uplink ... option keywords
+#
+# A handler of APRSC_EXTRA_CONFIG means the option is only reachable through
+# the verbatim APRSC_EXTRA_CONFIG escape hatch. Use that for options that are
+# not worth a dedicated variable, never as an excuse to skip a simple one.
+#
+# Aliases that upstream accepts but that are not separate features are skipped
+# by the checker: listen type "userfilter" (alias of igate) and the ssl* forms
+# of the tls* options.
+
+# --- top level directives -------------------------------------------------
+directive  rundir                   APRSC_RUN_DIR
+directive  logrotate                APRSC_LOG_ROTATE
+directive  serverid                 APRSC_SERVER_ID
+directive  passcode                 APRSC_PASSCODE
+directive  myemail                  APRSC_MY_EMAIL
+directive  myadmin                  APRSC_MY_ADMIN
+directive  workerthreads            APRSC_WORKER_THREADS
+directive  statsinterval            APRSC_STATS_INTERVAL
+directive  expiryinterval           APRSC_EXPIRY_INTERVAL
+directive  lastpositioncache        APRSC_LAST_POSITION_CACHE
+directive  upstreamtimeout          APRSC_UPSTREAM_TIMEOUT
+directive  clienttimeout            APRSC_CLIENT_TIMEOUT
+directive  logintimeout             APRSC_LOGIN_TIMEOUT
+directive  filelimit                APRSC_FILE_LIMIT
+directive  maxclients               APRSC_MAX_CLIENTS
+directive  ibufsize                 APRSC_IBUF_SIZE
+directive  obufsize                 APRSC_OBUF_SIZE
+directive  httpstatus               APRSC_HTTP_STATUS_PORT
+directive  httpupload               APRSC_HTTP_UPLOAD_PORT
+directive  httpstatusoptions        APRSC_HTTP_STATUS_OPTIONS
+directive  httpmaxclients           APRSC_HTTP_MAX_CLIENTS
+directive  listen                   APRSC_ENABLE_FULL_FEED
+directive  uplinkbind               APRSC_UPLINK_BIND
+directive  uplink                   APRSC_UPLINK_ENABLED
+directive  peergroup                APRSC_PEERGROUP
+directive  peergroupkey             APRSC_PEERGROUP_KEY
+directive  peergroupkeytransmit     APRSC_PEERGROUP_KEY_TRANSMIT
+directive  q_protocol_id            APRSC_Q_PROTOCOL_ID
+directive  disallow_other_q_protocols APRSC_DISALLOW_OTHER_Q_PROTOCOLS
+directive  disallow_unverified      APRSC_DISALLOW_UNVERIFIED
+directive  is2received              APRSC_IS2_RECEIVED
+directive  is2receivedaddr          APRSC_IS2_RECEIVED_ADDR
+directive  is2receivedagedrop       APRSC_IS2_RECEIVED_AGE_DROP
+directive  quirks_mode              APRSC_QUIRKS_MODE
+directive  fake_version             APRSC_FAKE_VERSION
+directive  disallowlogincall        APRSC_DISALLOW_LOGIN_CALL
+directive  disallowsourcecall       APRSC_DISALLOW_SOURCE_CALL
+directive  disallowigatecall        APRSC_DISALLOW_IGATE_CALL
+
+# --- Listen port types ----------------------------------------------------
+listen-type  fullfeed               APRSC_ENABLE_FULL_FEED
+listen-type  igate                  APRSC_ENABLE_IGATE
+listen-type  udpsubmit              APRSC_ENABLE_UDP_SUBMIT
+listen-type  dupefeed               APRSC_ENABLE_DUPE_FEED
+listen-type  is2fullfeed            APRSC_ENABLE_IS2_FULL_FEED
+listen-type  is2igate               APRSC_ENABLE_IS2_IGATE
+listen-type  is2dupefeed            APRSC_ENABLE_IS2_DUPE_FEED
+listen-type  clientonly             APRSC_EXTRA_LISTEN
+
+# --- Listen options -------------------------------------------------------
+listen-option  filter               APRSC_IGATE_FILTER
+listen-option  maxclients           APRSC_FULL_FEED_MAX_CLIENTS
+listen-option  acl                  APRSC_IGATE_ACL
+listen-option  tlskey               APRSC_IGATE_TLS_KEY
+listen-option  tlscert              APRSC_IGATE_TLS_CERT
+listen-option  tlsca                APRSC_IGATE_TLS_CA
+listen-option  tlscrl               APRSC_IGATE_TLS_CRL
+listen-option  hidden               APRSC_FULL_FEED_HIDDEN
+listen-option  nois2upgrade         APRSC_NO_IS2_UPGRADE
+
+# --- Uplink types and protocols ------------------------------------------
+# The value is passed through verbatim, so new types work without a code
+# change; these rows only document the variable that carries them.
+uplink-type  full                   APRSC_UPLINK_TYPE
+uplink-type  ro                     APRSC_UPLINK_TYPE
+uplink-type  multiro                APRSC_UPLINK_TYPE
+uplink-proto tcp                    APRSC_UPLINK_PROTO
+uplink-proto udp                    APRSC_UPLINK_PROTO
+uplink-proto sctp                   APRSC_UPLINK_PROTO
+
+# --- Uplink options -------------------------------------------------------
+uplink-option  is2                  APRSC_UPLINK_IS2
+uplink-option  tlskey               APRSC_UPLINK_TLS_KEY
+uplink-option  tlscert              APRSC_UPLINK_TLS_CERT
+uplink-option  tlsca                APRSC_UPLINK_TLS_CA
+uplink-option  tlscrl               APRSC_UPLINK_TLS_CRL
