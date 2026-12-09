@@ -19,7 +19,7 @@ This is a Docker configuration for running [aprsc](https://github.com/hessu/aprs
 
 ## Features
 
-- **Ultra-compact Image**: Only 4.8 MB download size (11.2 MB uncompressed)
+- **Ultra-compact Image**: Only 5.3 MB download size (11.7 MB uncompressed)
 - **Zero-Configuration**: Runs without config file using environment variables
 - **Environment Variable Support**: All settings configurable via environment variables with sensible defaults
 - **Multi-stage Build**: Both stages based on Alpine Linux for optimal compatibility
@@ -378,17 +378,17 @@ aprsc-docker/
 
 The final Docker image is extremely compact:
 
-- **Runtime image**: **11.2 MB** 🎉
+- **Runtime image**: **11.7 MB** 🎉
 - Build stage image: ~370 MB (discarded after build)
 
 ### Size Breakdown
 
 | Component | Size | Description |
 |-----------|------|-------------|
-| Alpine Linux base | 8.44 MB | Minimal Linux distribution |
-| aprsc binary & web files | 1.78 MB | Server program and monitoring interface |
-| Runtime dependencies | ~1.1 MB | libevent, openssl, libcap, protobuf-c, tini |
-| Configuration & user | ~8 KB | Config template and user setup |
+| Alpine Linux base | 8.46 MB | Minimal Linux distribution |
+| aprsc binary & web files | 2.17 MB | Server program and monitoring interface |
+| Runtime dependencies | 1.01 MB | libevent, openssl, libcap, protobuf-c, tini |
+| Configuration & user | ~20 KB | Config template and user setup |
 
 ### Why So Small?
 

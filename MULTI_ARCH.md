@@ -40,9 +40,9 @@ A manifest list is a special index that contains references to multiple architec
 
 ```
 bd5rv/aprsc:latest (manifest list)
-├── linux/amd64 → sha256:abc123... (4.8 MB)
-├── linux/arm64 → sha256:def456... (4.6 MB)
-└── linux/arm/v7 → sha256:ghi789... (4.5 MB)
+├── linux/amd64 → sha256:abc123... (5.3 MB)
+├── linux/arm64 → sha256:def456... (5.6 MB)
+└── linux/arm/v7 → sha256:ghi789... (4.6 MB)
 ```
 
 When you run `docker pull bd5rv/aprsc:latest`:
@@ -325,9 +325,9 @@ Compressed (download) sizes by architecture:
 
 | Architecture | Compressed | Uncompressed | Compression Ratio |
 |--------------|------------|--------------|-------------------|
-| AMD64 | ~4.8 MB | ~11.2 MB | 57% |
-| ARM64 | ~4.6 MB | ~10.8 MB | 57% |
-| ARMv7 | ~4.5 MB | ~10.5 MB | 57% |
+| AMD64 | ~5.3 MB | ~11.7 MB | 55% |
+| ARM64 | ~5.6 MB | ~12.6 MB | 56% |
+| ARMv7 | ~4.6 MB | ~8.2 MB | 44% |
 
 All architectures remain ultra-compact, ideal for:
 - Fast deployment over limited bandwidth

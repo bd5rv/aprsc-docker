@@ -8,11 +8,12 @@ Lightweight, production-ready Docker image for [aprsc](https://github.com/hessu/
 
 ## ✨ Features
 
-- **🪶 Ultra-compact**: Only **4.8 MB** download (11.2 MB uncompressed)
+- **🪶 Ultra-compact**: Only **5.3 MB** download (11.7 MB uncompressed)
 - **🏗️ Multi-architecture**: Native support for **AMD64, ARM64, and ARMv7** (Raspberry Pi ready!)
 - **⚡ Zero-configuration**: Run without config files using environment variables
 - **🔒 Secure**: Runs as non-root user with minimal Alpine Linux base
 - **🌐 Complete**: Full APRS-IS server with web monitoring interface
+- **🔀 IS2 ready**: Built with the IS2 (Protocol Buffers) protocol - clients can upgrade in-band on the standard ports, no extra configuration needed
 - **📊 Production-ready**: Health checks, resource limits, and proper signal handling
 - **🔧 Flexible**: Support for both environment variables and configuration files
 
