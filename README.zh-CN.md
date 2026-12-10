@@ -1,5 +1,10 @@
 # aprsc Docker
 
+[![Docker Hub](https://img.shields.io/docker/v/bd5rv/aprsc?label=docker%20hub&logo=docker&logoColor=white)](https://hub.docker.com/r/bd5rv/aprsc)
+[![Docker Pulls](https://img.shields.io/docker/pulls/bd5rv/aprsc?logo=docker&logoColor=white)](https://hub.docker.com/r/bd5rv/aprsc)
+[![Docker Image Size](https://img.shields.io/docker/image-size/bd5rv/aprsc/latest?logo=docker&logoColor=white)](https://hub.docker.com/r/bd5rv/aprsc)
+[![License](https://img.shields.io/badge/license-MIT-blue.svg?logo=opensourceinitiative&logoColor=white)](LICENSE)
+
 [English](README.md) | [中文](README.zh-CN.md)
 
 这是一个用于运行 [aprsc](https://github.com/hessu/aprsc)（APRS-IS 服务器）的 Docker 配置。

@@ -1,8 +1,10 @@
 # aprsc - APRS-IS Server in Docker
 
-[![Docker Image Size](https://img.shields.io/docker/image-size/bd5rv/aprsc/latest)](https://hub.docker.com/r/bd5rv/aprsc)
-[![Docker Pulls](https://img.shields.io/docker/pulls/bd5rv/aprsc)](https://hub.docker.com/r/bd5rv/aprsc)
-[![GitHub](https://img.shields.io/badge/github-aprsc--docker-blue)](https://github.com/bd5rv/aprsc-docker)
+[![Docker Image Size](https://img.shields.io/docker/image-size/bd5rv/aprsc/latest?logo=docker&logoColor=white)](https://hub.docker.com/r/bd5rv/aprsc)
+[![Docker Pulls](https://img.shields.io/docker/pulls/bd5rv/aprsc?logo=docker&logoColor=white)](https://hub.docker.com/r/bd5rv/aprsc)
+[![Docker Hub](https://img.shields.io/docker/v/bd5rv/aprsc?label=docker%20hub&logo=docker&logoColor=white)](https://hub.docker.com/r/bd5rv/aprsc)
+[![License](https://img.shields.io/badge/license-MIT-blue.svg?logo=opensourceinitiative&logoColor=white)](https://github.com/bd5rv/aprsc-docker/blob/main/LICENSE)
+[![GitHub](https://img.shields.io/badge/github-aprsc--docker-blue?logo=github&logoColor=white)](https://github.com/bd5rv/aprsc-docker)
 
 Lightweight, production-ready Docker image for [aprsc](https://github.com/hessu/aprsc) - a high-performance APRS-IS (Automatic Packet Reporting System - Internet Service) server.
 
