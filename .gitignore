@@ -28,3 +28,6 @@ Thumbs.db
 .idea/
 *.swp
 *.swo
+.gitlab/build-flags.env
+.gitlab/upstream-commit-info.txt
+.gitlab/upstream-state.txt

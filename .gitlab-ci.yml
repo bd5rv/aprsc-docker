@@ -22,9 +22,6 @@ variables:
   # Deep enough history to tell whether a commit changed the image inputs
   GIT_DEPTH: "50"
 
-  # Upstream tracking file
-  UPSTREAM_STATE_FILE: ".gitlab/upstream-state.txt"
-
   # Force build flag (set via pipeline variable)
   FORCE_BUILD: "false"
 
@@ -78,7 +75,7 @@ detect-upstream-changes:
     - |
       # Install dependencies with retry
       for i in 1 2 3; do
-        apk add --no-cache bash git && break || {
+        apk add --no-cache bash git curl jq && break || {
           echo "Attempt $i failed, retrying..."
           sleep 5
         }
@@ -86,7 +83,6 @@ detect-upstream-changes:
     - bash .gitlab/scripts/detect-upstream.sh
   artifacts:
     paths:
-      - .gitlab/upstream-state.txt
       - .gitlab/build-flags.env
       - .gitlab/upstream-commit-info.txt
     expire_in: 1 day
@@ -153,45 +149,20 @@ build-multiarch:
         echo "Upstream ref to build: ${UPSTREAM_SHA:-main}"
       fi
 
-      # Check if build is needed
-      if [ "$FORCE_BUILD" = "true" ]; then
-        echo "Force build enabled via pipeline variable"
-        BUILD_NEEDED=true
-      elif [ -f .gitlab/build-flags.env ]; then
-        source .gitlab/build-flags.env
-        BUILD_NEEDED=$UPSTREAM_CHANGED
-        echo "Upstream changed: $UPSTREAM_CHANGED"
-      else
-        echo "No build flags found, building anyway"
-        BUILD_NEEDED=true
-      fi
+      # Build when upstream aprsc changed, when the image inputs in this
+      # commit changed, or when FORCE_BUILD is set. See build-needed.sh.
+      BUILD_NEEDED=$(sh .gitlab/scripts/build-needed.sh)
+      echo "Build needed: $BUILD_NEEDED"
 
-      # A change to this repository's image inputs (Dockerfile, entrypoint,
-      # check scripts) must also rebuild. Otherwise the test jobs would keep
-      # validating the previous pipeline's :test image and the new entrypoint
-      # would ship untested.
-      if [ "$BUILD_NEEDED" != "true" ]; then
-        BASE_SHA="${CI_COMMIT_BEFORE_SHA:-}"
-        if [ -n "$BASE_SHA" ] && git rev-parse --verify -q "$BASE_SHA^{commit}" >/dev/null 2>&1; then
-          CHANGED=$(git diff --name-only "$BASE_SHA" "$CI_COMMIT_SHA" -- \
-            Dockerfile entrypoint.sh check .dockerignore 2>/dev/null || true)
-          if [ -n "$CHANGED" ]; then
-            echo "Image inputs changed in this commit:"
-            echo "$CHANGED"
-            BUILD_NEEDED=true
-            UPSTREAM_SHA="${UPSTREAM_SHA:-main}"
-          fi
-        fi
-      fi
-
-      # Exit early if build not needed
       if [ "$BUILD_NEEDED" != "true" ]; then
         echo "=========================================="
-        echo "No upstream changes detected"
+        echo "Nothing to build - the published image is current"
         echo "Skipping build"
         echo "=========================================="
         exit 0
       fi
+      UPSTREAM_SHA="${UPSTREAM_SHA:-main}"
+      export APRSC_REF="$UPSTREAM_SHA"
 
       echo "=========================================="
       echo "Building multi-architecture images"
@@ -204,7 +175,7 @@ build-multiarch:
       docker buildx build \
         --platform linux/amd64 \
         --push \
-        --build-arg APRSC_REF="${UPSTREAM_SHA:-main}" \
+        --build-arg APRSC_REF="${APRSC_REF}" \
         -t ${DOCKERHUB_IMAGE}:test \
         .
 
@@ -231,7 +202,7 @@ build-multiarch:
 
       # Save version info
       echo "VERSION=$VERSION" > .gitlab/version.env
-      echo "APRSC_REF=${UPSTREAM_SHA:-main}" >> .gitlab/version.env
+      echo "APRSC_REF=${APRSC_REF}" >> .gitlab/version.env
       echo "BUILD_TIMESTAMP=$(date -u +%Y%m%d_%H%M%S)" >> .gitlab/version.env
 
       # Parse semantic version
@@ -392,6 +363,7 @@ test-env-config:
 push-to-dockerhub:
   stage: push
   needs:
+    - detect-upstream-changes
     - build-multiarch
     - test-basic
     - test-aprs-connection
@@ -413,6 +385,15 @@ push-to-dockerhub:
     - echo "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USERNAME" --password-stdin
   script:
     - |
+      # Publishing is expensive (three platforms, no cache, QEMU): skip it
+      # when neither upstream aprsc nor the image inputs changed.
+      NEEDED=$(sh .gitlab/scripts/build-needed.sh)
+      echo "Publish needed: $NEEDED"
+      if [ "$NEEDED" != "true" ]; then
+        echo "Nothing changed that affects the image - not republishing :latest"
+        exit 0
+      fi
+
       # Use existing push script (non-interactive mode)
       export CI_MODE=true
       export DOCKERHUB_USERNAME="${DOCKERHUB_USERNAME}"

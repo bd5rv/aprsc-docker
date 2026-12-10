@@ -48,6 +48,17 @@ RUN ./configure \
 # ============================================================
 FROM alpine:latest
 
+# Upstream revision this image was built from (same build arg as the builder
+# stage). Stamped as a label so the CI can tell from Docker Hub whether the
+# published image is still current - see .gitlab/scripts/detect-upstream.sh.
+ARG APRSC_REF=main
+
+LABEL org.opencontainers.image.title="aprsc-docker" \
+      org.opencontainers.image.description="aprsc APRS-IS server with zero-configuration Docker entrypoint" \
+      org.opencontainers.image.source="https://github.com/hessu/aprsc" \
+      org.opencontainers.image.revision="${APRSC_REF}" \
+      org.opencontainers.image.licenses="MIT"
+
 # Install runtime dependencies
 RUN apk add --no-cache \
     libevent \

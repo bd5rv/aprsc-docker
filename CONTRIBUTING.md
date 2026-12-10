@@ -228,7 +228,9 @@ CI 的 `lint` 阶段会运行 `check-env-coverage`，`test` 阶段的 `test-env-
 本项目自动监控 [hessu/aprsc](https://github.com/hessu/aprsc) 的更新：
 
 - 每日自动检测（UTC 02:00）
-- 检测到上游更新时自动构建
+- 判断依据是镜像标签：构建时会把上游 commit 写入 `org.opencontainers.image.revision`，检测时从 Docker Hub 读回并与上游 HEAD 比较（不依赖易丢失的本地状态文件）
+- 只有在**上游 aprsc 变更**或**镜像输入（Dockerfile/entrypoint.sh/check/）变更**时才构建并发布；仅改文档或 CI 配置不会重新发布 `latest`
+- 需要强制作业时在流水线里设置变量 `FORCE_BUILD=true`
 - 版本号从编译后的二进制动态提取
 - 自动推送到 Docker Hub
 
