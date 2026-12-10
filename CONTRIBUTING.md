@@ -32,6 +32,12 @@ git add .
 git commit -m "feat: Add your feature description"
 ```
 
+> **同时只用一个会话操作本仓库目录。** 两个并行的编码会话（两个终端、两个 AI 会话等）在同一个工作区里工作时，其中一个执行 `git add -A` 会把另一个未提交的改动一起提交进去，提交信息与内容不符。需要并行时请用独立工作区：
+>
+> ```bash
+> git worktree add ../aprsc-docker-<任务名> -b <分支名>
+> ```
+
 ### 4. 本地测试
 
 在推送前，务必进行本地测试：
