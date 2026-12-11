@@ -468,14 +468,18 @@ push-to-dockerhub:
   timeout: 150m
 
 # ============================================================
-# Stage 4b: Docker Hub Repository Description
+# Stage 6: Docker Hub Repository Description
 # ============================================================
 # The Docker Hub page is not fed from git by itself, so the published text
 # silently drifted (no IS2 sections, old badges). This job publishes
-# DOCKER_HUB_OVERVIEW.md after every publish and verifies the result.
+# DOCKER_HUB_OVERVIEW.md and verifies the result.
+#
+# It runs after sync-to-github because the description references badge SVGs
+# from the GitHub mirror: publishing it earlier would briefly show broken
+# images on the Hub page.
 update-dockerhub-description:
-  stage: push
-  needs: ["push-to-dockerhub"]
+  stage: sync
+  needs: ["sync-to-github"]
   image: alpine:latest
   before_script:
     - |
@@ -504,7 +508,7 @@ update-dockerhub-description:
 sync-to-github:
   stage: sync
   image: alpine:latest
-  needs: ["push-to-dockerhub", "update-dockerhub-description"]
+  needs: ["push-to-dockerhub"]
   before_script:
     # Install dependencies with retry
     - |

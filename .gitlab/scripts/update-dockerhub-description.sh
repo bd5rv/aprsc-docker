@@ -38,6 +38,27 @@ if [ "${DRY_RUN:-0}" = "1" ]; then
     exit 0
 fi
 
+# The description points at badge SVGs served from the GitHub mirror. If those
+# are not there yet, publishing would put broken images on the Hub page, so
+# check them first (this is why the job runs after sync-to-github).
+echo "Checking image URLs referenced by $SOURCE..."
+MISSING=0
+# shellcheck disable=SC2013  # URLs never contain whitespace
+for url in $(grep -oE 'https://raw\.githubusercontent\.com/[^)">  ]+' "$SOURCE" | sort -u); do
+    code=$(curl -sSL -o /dev/null -w '%{http_code}' "$url" || true)
+    if [ "$code" = "200" ]; then
+        echo "  ok    $url"
+    else
+        echo "  MISSING ($code) $url" >&2
+        MISSING=$((MISSING + 1))
+    fi
+done
+if [ "$MISSING" -gt 0 ]; then
+    echo "ERROR: $MISSING referenced image(s) are not available - not publishing" >&2
+    exit 1
+fi
+
+
 # --- credentials -----------------------------------------------------------
 USERNAME="${DOCKERHUB_USERNAME:-$NAMESPACE}"
 TOKEN="${DOCKERHUB_TOKEN:-}"
