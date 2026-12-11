@@ -500,7 +500,8 @@ update-dockerhub-description:
       when: on_success
   tags:
     - docker-privileged
-  timeout: 5m
+  # the runner's package mirror is slow: apk occasionally needs ~5 minutes
+  timeout: 20m
 
 # ============================================================
 # Stage 5: Sync to GitHub
