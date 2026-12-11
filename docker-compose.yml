@@ -16,6 +16,11 @@ services:
       - "8080:8080/tcp"
       # Web monitoring page (APRSC_HTTP_STATUS_PORT)
       - "14501:14501"
+      # Optional dedicated IS2 listeners. Only useful (and only then can they
+      # be published) when enabled with APRSC_ENABLE_IS2_* below; the standard
+      # ports already accept IS2 clients through the in-band upgrade.
+      # - "10153:10153"   # IS2 full feed  (APRSC_IS2_FULL_FEED_PORT)
+      # - "14581:14581"   # IS2 client port (APRSC_IS2_IGATE_PORT)
     environment:
       # Server identification (CHANGE THESE!)
       - APRSC_SERVER_ID=NOCALL
@@ -27,8 +32,15 @@ services:
       - APRSC_ENABLE_FULL_FEED=yes
       - APRSC_ENABLE_IGATE=yes
       - APRSC_ENABLE_UDP_SUBMIT=yes
-      # - APRSC_ENABLE_IS2_FULL_FEED=no      # aprsc 3.x IS2 ports
-      # - APRSC_ENABLE_IS2_IGATE=no
+      # IS2 (aprsc 3.x). The standard ports already upgrade IS2 clients
+      # in-band; these add dedicated IS2-only listeners.
+      # - APRSC_ENABLE_IS2_FULL_FEED=no      # add IS2 port 10153
+      # - APRSC_ENABLE_IS2_IGATE=no          # add IS2 port 14581
+      # - APRSC_IS2_FULL_FEED_PORT=10153
+      # - APRSC_IS2_IGATE_PORT=14581
+      # - APRSC_NO_IS2_UPGRADE=no            # disable the in-band upgrade
+      # - APRSC_UPLINK_IS2=no                # speak IS2 upstream
+      # - APRSC_UPLINK_PROTO=tcp             # tcp, udp, sctp
       # - APRSC_ENABLE_DUPE_FEED=no
 
       # Client port options

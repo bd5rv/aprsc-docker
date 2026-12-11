@@ -15,7 +15,7 @@ Lightweight, production-ready Docker image for [aprsc](https://github.com/hessu/
 - **⚡ Zero-configuration**: Run without config files using environment variables
 - **🔒 Secure**: Runs as non-root user with minimal Alpine Linux base
 - **🌐 Complete**: Full APRS-IS server with web monitoring interface
-- **🔀 IS2 ready**: Built with the IS2 (Protocol Buffers) protocol - clients can upgrade in-band on the standard ports, no extra configuration needed
+- **🔀 IS2 ready**: Binary IS2 (Protocol Buffers) protocol from aprsc 3.x - in-band upgrade on the standard ports, no extra configuration needed, plus optional dedicated IS2-only listeners (ports 10153/14581)
 - **📊 Production-ready**: Health checks, resource limits, and proper signal handling
 - **🔧 Flexible**: Support for both environment variables and configuration files
 
@@ -115,6 +115,10 @@ docker exec <container> uname -m
 | `APRSC_UPLINK_SERVER` | `rotate.aprs2.net` | Upstream server address |
 | `APRSC_IGATE_PORT` | `14580` | Client port |
 | `APRSC_HTTP_STATUS_PORT` | `14501` | Web monitoring port |
+| `APRSC_ENABLE_IS2_FULL_FEED` | `no` | Add an IS2-only full feed listener (port 10153) |
+| `APRSC_ENABLE_IS2_IGATE` | `no` | Add an IS2-only client listener (port 14581) |
+| `APRSC_NO_IS2_UPGRADE` | `no` | Stop offering the in-band IS2 upgrade |
+| `APRSC_UPLINK_IS2` | `no` | Speak IS2 to the upstream server |
 
 **See full list**: [Environment Variables Guide](https://github.com/bd5rv/aprsc-docker/blob/main/ENVIRONMENT.md)
 
@@ -137,6 +141,47 @@ docker run -d \
 | 8080 | UDP | UDP packet submission |
 | 8080 | TCP | HTTP position upload |
 | 14501 | TCP | Web status monitoring |
+| 10153 | TCP | IS2 full feed (optional, `APRSC_ENABLE_IS2_FULL_FEED=yes`) |
+| 14581 | TCP | IS2 client port (optional, `APRSC_ENABLE_IS2_IGATE=yes`) |
+
+## 🔀 IS2 Support
+
+aprsc 3.x speaks **IS2**, the Protocol-Buffers based APRS-IS protocol, and this image is built with it (`--version` reports `is2` in the build features).
+
+**Nothing to configure for normal use.** The plaintext client (14580) and full feed (10152) ports offer an **in-band upgrade** to IS2, so an IS2-only peer can connect to those ports and switch protocol on the same connection.
+
+Dedicated IS2-only listeners are optional and **off by default**. They are useful when you want a port that accepts nothing but IS2 (for example to give peer servers a stable endpoint without the upgrade handshake):
+
+```bash
+docker run -d \
+  -e APRSC_SERVER_ID=YOUR-CALL \
+  -e APRSC_PASSCODE=12345 \
+  -e APRSC_ENABLE_IS2_FULL_FEED=yes \
+  -e APRSC_ENABLE_IS2_IGATE=yes \
+  -p 14580:14580 \
+  -p 10152:10152 \
+  -p 10153:10153 \
+  -p 14581:14581 \
+  -p 14501:14501 \
+  bd5rv/aprsc:latest
+```
+
+| Variable | Default | Purpose |
+|----------|---------|---------|
+| `APRSC_ENABLE_IS2_FULL_FEED` | `no` | IS2 full feed listener (`APRSC_IS2_FULL_FEED_PORT`, default 10153) |
+| `APRSC_ENABLE_IS2_IGATE` | `no` | IS2 client listener (`APRSC_IS2_IGATE_PORT`, default 14581) |
+| `APRSC_ENABLE_IS2_DUPE_FEED` | `no` | IS2 duplicate feed listener (`APRSC_IS2_DUPE_FEED_PORT`, default 10155) |
+| `APRSC_NO_IS2_UPGRADE` | `no` | Do not offer the in-band upgrade on the plaintext ports |
+| `APRSC_UPLINK_IS2` | `no` | Use IS2 towards the upstream server |
+| `APRSC_UPLINK_PROTO` | `tcp` | Uplink transport: `tcp`, `udp` or `sctp` |
+
+Equivalent `aprsc.conf` when you mount your own configuration:
+
+```conf
+# Optional IS2-only listeners (the plaintext ports above also accept IS2)
+Listen "IS2 Full feed"              is2fullfeed tcp :: 10153
+Listen "IS2 Client-Defined Filters" is2igate    tcp :: 14581
+```
 
 ## 🐳 Docker Compose Example
 
@@ -155,18 +200,20 @@ services:
       - APRSC_MY_EMAIL=you@example.com
       - APRSC_UPLINK_ENABLED=yes
       - APRSC_UPLINK_SERVER=rotate.aprs2.net
+      # Optional dedicated IS2 listeners: enable if you want IS2-only ports
+      # - APRSC_ENABLE_IS2_FULL_FEED=yes   # requires publishing 10153
+      # - APRSC_ENABLE_IS2_IGATE=yes       # requires publishing 14581
     ports:
       - "14580:14580"
+      - "10152:10152"
+      - "10153:10153"   # IS2 full feed, only with APRSC_ENABLE_IS2_FULL_FEED=yes
+      - "14581:14581"   # IS2 client port, only with APRSC_ENABLE_IS2_IGATE=yes
       - "14501:14501"
     volumes:
       - ./logs:/var/log/aprsc
       - aprsc-data:/var/run/aprsc/data
-    healthcheck:
-      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://127.0.0.1:14501/"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 40s
+    # The health check comes from the image and follows
+    # APRSC_HTTP_STATUS_PORT (default 14501).
 
 volumes:
   aprsc-data:

@@ -17,6 +17,7 @@
 - **多阶段构建**：两个阶段均基于 Alpine Linux，确保最佳兼容性
 - **安全运行**：使用非 root 用户（aprsc）运行服务
 - **完整功能**：包含 Web 监控界面和所有 APRS-IS 功能
+- **支持 IS2**：aprsc 3.x 的二进制 IS2（Protocol Buffers）协议——标准端口可带内升级，也可另行开启专用 IS2 端口
 - **易于部署**：提供 Docker Compose 和 Makefile 支持
 
 ## 快速开始
@@ -349,8 +350,48 @@ make clean           # 清理所有资源
 | **8080** | UDP | UDP 数据包提交 | 用于接收 APRS 数据包 |
 | **8080** | TCP | HTTP 位置上传 | 通过 HTTP POST 上传位置 |
 | **14501** | TCP | Web 状态监控页面 | 实时查看服务器状态 |
+| **10153** | TCP | IS2 全服务端口（可选） | 二进制 IS2 数据流，需 `APRSC_ENABLE_IS2_FULL_FEED=yes` |
+| **14581** | TCP | IS2 客户端端口（可选） | 二进制 IS2 客户端端口，需 `APRSC_ENABLE_IS2_IGATE=yes` |
 
 根据你的配置文件调整需要暴露的端口。
+
+### IS2（二进制 APRS-IS 协议）
+
+aprsc 3.x 支持 IS2——基于 Protocol Buffers 的 APRS-IS 协议。**通常不需要额外配置**：明文客户端端口和全服务端口会自动提供带内升级，只支持 IS2 的客户端照常连 14580/10152 即可。
+
+专用 IS2 监听端口是可选的，默认关闭。只有在你需要一个"只接受 IS2、无需升级"的稳定端口（例如给对等服务器）时才需要开启：
+
+```bash
+docker run -d \
+  -e APRSC_SERVER_ID=YOUR-CALL \
+  -e APRSC_PASSCODE=12345 \
+  -e APRSC_ENABLE_IS2_FULL_FEED=yes \
+  -e APRSC_ENABLE_IS2_IGATE=yes \
+  -p 14580:14580 \
+  -p 10152:10152 \
+  -p 10153:10153 \
+  -p 14581:14581 \
+  -p 14501:14501 \
+  bd5rv/aprsc:latest
+```
+
+| 变量 | 默认值 | 作用 |
+|------|--------|------|
+| `APRSC_ENABLE_IS2_FULL_FEED` | `no` | 增加 IS2 全服务端口（`APRSC_IS2_FULL_FEED_PORT`，默认 10153） |
+| `APRSC_ENABLE_IS2_IGATE` | `no` | 增加 IS2 客户端端口（`APRSC_IS2_IGATE_PORT`，默认 14581） |
+| `APRSC_ENABLE_IS2_DUPE_FEED` | `no` | 增加 IS2 重复包端口（默认 10155） |
+| `APRSC_NO_IS2_UPGRADE` | `no` | 关闭明文端口的带内 IS2 升级 |
+| `APRSC_UPLINK_IS2` | `no` | 与上游服务器使用 IS2 协议 |
+
+完整列表见 [ENVIRONMENT.zh-CN.md](ENVIRONMENT.zh-CN.md#is2-端口aprsc-3x)。
+
+#### 对应的 aprsc 配置
+
+```conf
+# 可选的 IS2 专用监听端口（明文端口已支持带内升级）
+Listen "IS2 Full feed"              is2fullfeed tcp :: 10153
+Listen "IS2 Client-Defined Filters" is2igate    tcp :: 14581
+```
 
 ## 目录结构
 

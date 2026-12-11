@@ -39,7 +39,7 @@ KEYWORDS/TAGS (for searchability)
 
 aprs, aprs-is, amateur-radio, ham-radio, igate, packet-radio, aprsc,
 monitoring, alpine-linux, lightweight, iot, telemetry, tracking,
-position-reporting, radio-communication, multi-arch, arm64, armv7,
+position-reporting, radio-communication, multi-arch, arm64, armv7, is2, protocol-buffers,
 raspberry-pi, raspberry-pi-4, raspberry-pi-5, arm, aarch64, multi-platform
 
 ================================================================================

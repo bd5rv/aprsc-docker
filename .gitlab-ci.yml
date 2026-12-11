@@ -417,12 +417,43 @@ push-to-dockerhub:
   timeout: 150m
 
 # ============================================================
+# Stage 4b: Docker Hub Repository Description
+# ============================================================
+# The Docker Hub page is not fed from git by itself, so the published text
+# silently drifted (no IS2 sections, old badges). This job publishes
+# DOCKER_HUB_OVERVIEW.md after every publish and verifies the result.
+update-dockerhub-description:
+  stage: push
+  needs: ["push-to-dockerhub"]
+  image: alpine:latest
+  before_script:
+    - |
+      for i in 1 2 3; do
+        apk add --no-cache bash curl jq && break || {
+          echo "Attempt $i failed, retrying..."
+          sleep 5
+        }
+      done
+  script:
+    - bash .gitlab/scripts/update-dockerhub-description.sh
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: on_success
+    - if: $CI_PIPELINE_SOURCE == "web"
+      when: on_success
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      when: on_success
+  tags:
+    - docker-privileged
+  timeout: 5m
+
+# ============================================================
 # Stage 5: Sync to GitHub
 # ============================================================
 sync-to-github:
   stage: sync
   image: alpine:latest
-  needs: ["push-to-dockerhub"]
+  needs: ["push-to-dockerhub", "update-dockerhub-description"]
   before_script:
     # Install dependencies with retry
     - |

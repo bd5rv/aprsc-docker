@@ -26,6 +26,7 @@ This is a Docker configuration for running [aprsc](https://github.com/hessu/aprs
 - **Multi-stage Build**: Both stages based on Alpine Linux for optimal compatibility
 - **Secure Execution**: Runs as non-root user (aprsc)
 - **Complete Features**: Includes web monitoring interface and all APRS-IS functionality
+- **IS2 Ready**: Binary IS2 (Protocol Buffers) support from aprsc 3.x - in-band upgrade on the standard ports, plus optional dedicated IS2 listener ports
 - **Easy Deployment**: Supports Docker Compose and Makefile
 
 ## Quick Start
@@ -358,8 +359,48 @@ Default exposed ports:
 | **8080** | UDP | UDP Packet Submission | For receiving APRS packets |
 | **8080** | TCP | HTTP Position Upload | Upload position via HTTP POST |
 | **14501** | TCP | Web Status Monitoring | Real-time server status view |
+| **10153** | TCP | IS2 Full Feed (optional) | Binary IS2 feed, `APRSC_ENABLE_IS2_FULL_FEED=yes` |
+| **14581** | TCP | IS2 Client Port (optional) | Binary IS2 client port, `APRSC_ENABLE_IS2_IGATE=yes` |
 
 Adjust the ports to expose according to your configuration file.
+
+### IS2 (Binary APRS-IS Protocol)
+
+aprsc 3.x speaks IS2, the Protocol-Buffers based APRS-IS protocol. **You normally do not need anything extra:** the plaintext client and full feed ports offer an in-band upgrade to IS2 automatically, so an IS2-only client can connect to 14580/10152 as usual.
+
+Dedicated IS2-only listeners are optional and disabled by default. Enable them only when you want ports that accept nothing but IS2 (for example to give peers a stable, upgrade-free endpoint):
+
+```bash
+docker run -d \
+  -e APRSC_SERVER_ID=YOUR-CALL \
+  -e APRSC_PASSCODE=12345 \
+  -e APRSC_ENABLE_IS2_FULL_FEED=yes \
+  -e APRSC_ENABLE_IS2_IGATE=yes \
+  -p 14580:14580 \
+  -p 10152:10152 \
+  -p 10153:10153 \
+  -p 14581:14581 \
+  -p 14501:14501 \
+  bd5rv/aprsc:latest
+```
+
+| Variable | Default | Purpose |
+|----------|---------|---------|
+| `APRSC_ENABLE_IS2_FULL_FEED` | `no` | Add an IS2 full feed listener (port `APRSC_IS2_FULL_FEED_PORT`, default 10153) |
+| `APRSC_ENABLE_IS2_IGATE` | `no` | Add an IS2 client listener (port `APRSC_IS2_IGATE_PORT`, default 14581) |
+| `APRSC_ENABLE_IS2_DUPE_FEED` | `no` | Add an IS2 duplicate feed listener (default port 10155) |
+| `APRSC_NO_IS2_UPGRADE` | `no` | Stop offering the in-band upgrade on the plaintext ports |
+| `APRSC_UPLINK_IS2` | `no` | Speak IS2 to the upstream server |
+
+See [ENVIRONMENT.md](ENVIRONMENT.md#is2-ports-aprsc-3x) for the complete list.
+
+#### Listeners with IS2
+
+```conf
+# Optional IS2-only listeners (plaintext ports also accept IS2 via upgrade)
+Listen "IS2 Full feed"              is2fullfeed tcp :: 10153
+Listen "IS2 Client-Defined Filters" is2igate    tcp :: 14581
+```
 
 ## Directory Structure
 
