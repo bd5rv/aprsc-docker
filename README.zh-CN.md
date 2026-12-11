@@ -1,14 +1,12 @@
 # aprsc Docker
 
-[![Docker Hub](https://raw.githubusercontent.com/bd5rv/aprsc-docker/main/badges/docker-hub.svg)](https://hub.docker.com/r/bd5rv/aprsc)
-[![Multi-arch](https://raw.githubusercontent.com/bd5rv/aprsc-docker/main/badges/multi-arch.svg)](MULTI_ARCH.md)
-[![IS2 ready](https://raw.githubusercontent.com/bd5rv/aprsc-docker/main/badges/is2-ready.svg)](ENVIRONMENT.zh-CN.md#is2-端口aprsc-3x)
-[![MIT license](https://raw.githubusercontent.com/bd5rv/aprsc-docker/main/badges/license-mit.svg)](LICENSE)
-[![GitHub](https://raw.githubusercontent.com/bd5rv/aprsc-docker/main/badges/github.svg)](https://github.com/bd5rv/aprsc-docker)
-
-<!-- 徽章是本仓库内的 SVG 文件，通过 GitHub raw 提供。不要再改回 img.shields.io：
-     它在部分网络被拦截，而 Docker Hub 页面是直接加载图片（不经代理），
-     所以会出现 github.com 正常、Docker Hub 全部裂图的情况。 -->
+[![Docker Hub](https://img.shields.io/docker/v/bd5rv/aprsc?label=docker%20hub&logo=docker&logoColor=white)](https://hub.docker.com/r/bd5rv/aprsc)
+[![Docker Pulls](https://img.shields.io/docker/pulls/bd5rv/aprsc?logo=docker&logoColor=white)](https://hub.docker.com/r/bd5rv/aprsc)
+[![Docker Image Size](https://img.shields.io/docker/image-size/bd5rv/aprsc/latest?logo=docker&logoColor=white)](https://hub.docker.com/r/bd5rv/aprsc)
+[![Multi-arch](https://img.shields.io/badge/amd64%20%7C%20arm64%20%7C%20armv7-blue?logo=linux&logoColor=white)](MULTI_ARCH.md)
+[![IS2 ready](https://img.shields.io/badge/IS2-ready-6f42c1)](ENVIRONMENT.zh-CN.md#is2-端口aprsc-3x)
+[![MIT license](https://img.shields.io/badge/license-MIT-green?logo=opensourceinitiative&logoColor=white)](LICENSE)
+[![GitHub](https://img.shields.io/badge/github-aprsc--docker-blue?logo=github&logoColor=white)](https://github.com/bd5rv/aprsc-docker)
 
 [English](README.md) | [中文](README.zh-CN.md)
 

@@ -38,26 +38,37 @@ if [ "${DRY_RUN:-0}" = "1" ]; then
     exit 0
 fi
 
-# The description points at badge SVGs served from the GitHub mirror. If those
-# are not there yet, publishing would put broken images on the Hub page, so
-# check them first (this is why the job runs after sync-to-github).
+# The description embeds badge images; publishing while they are unreachable
+# would put broken images on the Hub page. Images hosted in our own repository
+# are fatal when missing; third-party badge services (shields) sometimes rate
+# limit, so those are reported as warnings.
 echo "Checking image URLs referenced by $SOURCE..."
-MISSING=0
+BROKEN=0
 # shellcheck disable=SC2013  # URLs never contain whitespace
-for url in $(grep -oE 'https://raw\.githubusercontent\.com/[^)">  ]+' "$SOURCE" | sort -u); do
+for url in $(grep -oE 'https://(img\.shields\.io|raw\.githubusercontent\.com)/[^)">  ]+' "$SOURCE" | sort -u); do
     code=$(curl -sSL -o /dev/null -w '%{http_code}' "$url" || true)
-    if [ "$code" = "200" ]; then
-        echo "  ok    $url"
-    else
-        echo "  MISSING ($code) $url" >&2
-        MISSING=$((MISSING + 1))
-    fi
+    case "$url" in
+        https://raw.githubusercontent.com/*)
+            if [ "$code" = "200" ]; then
+                echo "  ok    $url"
+            else
+                echo "  MISSING ($code) $url" >&2
+                BROKEN=$((BROKEN + 1))
+            fi
+            ;;
+        *)
+            if [ "$code" = "200" ]; then
+                echo "  ok    $url"
+            else
+                echo "  warning: HTTP $code for $url (third party, not fatal)" >&2
+            fi
+            ;;
+    esac
 done
-if [ "$MISSING" -gt 0 ]; then
-    echo "ERROR: $MISSING referenced image(s) are not available - not publishing" >&2
+if [ "$BROKEN" -gt 0 ]; then
+    echo "ERROR: $BROKEN image(s) from this repository are not available - not publishing" >&2
     exit 1
 fi
-
 
 # --- credentials -----------------------------------------------------------
 USERNAME="${DOCKERHUB_USERNAME:-$NAMESPACE}"

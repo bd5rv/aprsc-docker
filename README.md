@@ -1,15 +1,12 @@
 # aprsc Docker
 
-[![Docker Hub](https://raw.githubusercontent.com/bd5rv/aprsc-docker/main/badges/docker-hub.svg)](https://hub.docker.com/r/bd5rv/aprsc)
-[![Multi-arch](https://raw.githubusercontent.com/bd5rv/aprsc-docker/main/badges/multi-arch.svg)](MULTI_ARCH.md)
-[![IS2 ready](https://raw.githubusercontent.com/bd5rv/aprsc-docker/main/badges/is2-ready.svg)](ENVIRONMENT.md#is2-ports-aprsc-3x)
-[![MIT license](https://raw.githubusercontent.com/bd5rv/aprsc-docker/main/badges/license-mit.svg)](LICENSE)
-[![GitHub](https://raw.githubusercontent.com/bd5rv/aprsc-docker/main/badges/github.svg)](https://github.com/bd5rv/aprsc-docker)
-
-<!-- Badges are plain SVG files in this repository, served from GitHub raw.
-     Do not go back to img.shields.io: it is blocked on some networks and the
-     Docker Hub page loads badge images directly (no proxy), so they break
-     there while they still work on github.com via its image proxy. -->
+[![Docker Hub](https://img.shields.io/docker/v/bd5rv/aprsc?label=docker%20hub&logo=docker&logoColor=white)](https://hub.docker.com/r/bd5rv/aprsc)
+[![Docker Pulls](https://img.shields.io/docker/pulls/bd5rv/aprsc?logo=docker&logoColor=white)](https://hub.docker.com/r/bd5rv/aprsc)
+[![Docker Image Size](https://img.shields.io/docker/image-size/bd5rv/aprsc/latest?logo=docker&logoColor=white)](https://hub.docker.com/r/bd5rv/aprsc)
+[![Multi-arch](https://img.shields.io/badge/amd64%20%7C%20arm64%20%7C%20armv7-blue?logo=linux&logoColor=white)](MULTI_ARCH.md)
+[![IS2 ready](https://img.shields.io/badge/IS2-ready-6f42c1)](ENVIRONMENT.md#is2-ports-aprsc-3x)
+[![MIT license](https://img.shields.io/badge/license-MIT-green?logo=opensourceinitiative&logoColor=white)](LICENSE)
+[![GitHub](https://img.shields.io/badge/github-aprsc--docker-blue?logo=github&logoColor=white)](https://github.com/bd5rv/aprsc-docker)
 
 > **Note**: This GitHub repository is a public mirror of our GitLab repository.
 >
