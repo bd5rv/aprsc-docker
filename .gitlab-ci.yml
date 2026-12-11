@@ -97,11 +97,57 @@ detect-upstream-changes:
     - docker-privileged
 
 # ============================================================
+# Stage 2a: Decide whether anything needs building
+# ============================================================
+# Cheap (alpine, no dind, no QEMU) so a docs-only push does not pay for the
+# build job's container setup. The result is published as a dotenv artifact
+# and every heavy job checks it before doing any expensive work.
+build-needed:
+  stage: build
+  image: alpine:latest
+  needs: ["detect-upstream-changes"]
+  before_script:
+    - |
+      for i in 1 2 3; do
+        apk add --no-cache bash git curl jq && break || {
+          echo "Attempt $i failed, retrying..."
+          sleep 5
+        }
+      done
+  script:
+    - |
+      NEEDED=$(sh .gitlab/scripts/build-needed.sh)
+      echo "Build needed: $NEEDED"
+
+      # upstream ref to build (detect-upstream.sh resolved it to a SHA)
+      UPSTREAM_SHA=""
+      if [ -f .gitlab/build-flags.env ]; then
+        . .gitlab/build-flags.env
+      fi
+
+      {
+        echo "BUILD_NEEDED=$NEEDED"
+        echo "APRSC_REF=${UPSTREAM_SHA:-main}"
+      } > .gitlab/build-needed.env
+      cat .gitlab/build-needed.env
+  artifacts:
+    reports:
+      dotenv: .gitlab/build-needed.env
+    expire_in: 1 day
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+    - if: $CI_PIPELINE_SOURCE == "web"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  tags:
+    - docker-privileged
+  timeout: 10m
+
+# ============================================================
 # Stage 2: Build Multi-Architecture Images
 # ============================================================
 build-multiarch:
   stage: build
-  needs: ["detect-upstream-changes"]
+  needs: ["detect-upstream-changes", "build-needed"]
   services:
     - name: docker:24-dind
       alias: docker
@@ -131,29 +177,10 @@ build-multiarch:
       done
       echo "✓ Docker daemon is ready"
 
-    # Setup Docker buildx
-    - docker buildx create --use --name aprsc-builder --driver docker-container || true
-    - docker buildx inspect --bootstrap
-
-    # Install QEMU for multi-arch
-    - docker run --privileged --rm tonistiigi/binfmt --install all
-
-    # Login to Docker Hub
-    - echo "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USERNAME" --password-stdin
-
   script:
     - |
-      # Load upstream revision for a reproducible build
-      if [ -f .gitlab/build-flags.env ]; then
-        source .gitlab/build-flags.env
-        echo "Upstream ref to build: ${UPSTREAM_SHA:-main}"
-      fi
-
-      # Build when upstream aprsc changed, when the image inputs in this
-      # commit changed, or when FORCE_BUILD is set. See build-needed.sh.
-      BUILD_NEEDED=$(sh .gitlab/scripts/build-needed.sh)
-      echo "Build needed: $BUILD_NEEDED"
-
+      # The decision (and the upstream ref) comes from the build-needed job
+      echo "Upstream ref to build: ${APRSC_REF:-main}"
       if [ "$BUILD_NEEDED" != "true" ]; then
         echo "=========================================="
         echo "Nothing to build - the published image is current"
@@ -161,8 +188,12 @@ build-multiarch:
         echo "=========================================="
         exit 0
       fi
-      UPSTREAM_SHA="${UPSTREAM_SHA:-main}"
-      export APRSC_REF="$UPSTREAM_SHA"
+
+      # Expensive setup only when we are really going to build
+      docker buildx create --use --name aprsc-builder --driver docker-container || true
+      docker buildx inspect --bootstrap
+      docker run --privileged --rm tonistiigi/binfmt --install all
+      echo "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USERNAME" --password-stdin
 
       echo "=========================================="
       echo "Building multi-architecture images"
@@ -237,7 +268,7 @@ build-multiarch:
 # Test 3.1: Basic Container Tests
 test-basic:
   stage: test
-  needs: ["build-multiarch"]
+  needs: ["build-needed", "build-multiarch"]
   services:
     - name: docker:24-dind
       alias: docker
@@ -250,6 +281,11 @@ test-basic:
         }
       done
   script:
+    - |
+      if [ "${BUILD_NEEDED:-true}" != "true" ]; then
+        echo "Image unchanged - nothing to test"
+        exit 0
+      fi
     - bash .gitlab/scripts/test-container.sh
   rules:
     - if: $CI_PIPELINE_SOURCE == "schedule"
@@ -265,7 +301,7 @@ test-basic:
 # Test 3.2: APRS-IS Connection Test
 test-aprs-connection:
   stage: test
-  needs: ["build-multiarch"]
+  needs: ["build-needed", "build-multiarch"]
   services:
     - name: docker:24-dind
       alias: docker
@@ -282,6 +318,11 @@ test-aprs-connection:
     # container's localhost
     TEST_HOST: "docker"
   script:
+    - |
+      if [ "${BUILD_NEEDED:-true}" != "true" ]; then
+        echo "Image unchanged - nothing to test"
+        exit 0
+      fi
     - bash .gitlab/scripts/test-aprs-is.sh
   rules:
     - if: $CI_PIPELINE_SOURCE == "schedule"
@@ -297,7 +338,7 @@ test-aprs-connection:
 # Test 3.3: Web Interface Test
 test-web-interface:
   stage: test
-  needs: ["build-multiarch"]
+  needs: ["build-needed", "build-multiarch"]
   services:
     - name: docker:24-dind
       alias: docker
@@ -314,6 +355,11 @@ test-web-interface:
     # container's localhost
     TEST_HOST: "docker"
   script:
+    - |
+      if [ "${BUILD_NEEDED:-true}" != "true" ]; then
+        echo "Image unchanged - nothing to test"
+        exit 0
+      fi
     - bash .gitlab/scripts/test-web.sh
   rules:
     - if: $CI_PIPELINE_SOURCE == "schedule"
@@ -332,7 +378,7 @@ test-web-interface:
 # the static env coverage check can not see.
 test-env-config:
   stage: test
-  needs: ["build-multiarch"]
+  needs: ["build-needed", "build-multiarch"]
   services:
     - name: docker:24-dind
       alias: docker
@@ -345,6 +391,11 @@ test-env-config:
         }
       done
   script:
+    - |
+      if [ "${BUILD_NEEDED:-true}" != "true" ]; then
+        echo "Image unchanged - nothing to test"
+        exit 0
+      fi
     - bash .gitlab/scripts/test-env-config.sh
   rules:
     - if: $CI_PIPELINE_SOURCE == "schedule"
@@ -363,7 +414,7 @@ test-env-config:
 push-to-dockerhub:
   stage: push
   needs:
-    - detect-upstream-changes
+    - build-needed
     - build-multiarch
     - test-basic
     - test-aprs-connection
@@ -380,19 +431,19 @@ push-to-dockerhub:
           sleep 5
         }
       done
-    - docker buildx create --use --name aprsc-builder --driver docker-container || true
-    - docker run --privileged --rm tonistiigi/binfmt --install all
-    - echo "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USERNAME" --password-stdin
   script:
     - |
       # Publishing is expensive (three platforms, no cache, QEMU): skip it
       # when neither upstream aprsc nor the image inputs changed.
-      NEEDED=$(sh .gitlab/scripts/build-needed.sh)
-      echo "Publish needed: $NEEDED"
-      if [ "$NEEDED" != "true" ]; then
+      echo "Publish needed: ${BUILD_NEEDED:-true}"
+      if [ "$BUILD_NEEDED" != "true" ]; then
         echo "Nothing changed that affects the image - not republishing :latest"
         exit 0
       fi
+
+      docker buildx create --use --name aprsc-builder --driver docker-container || true
+      docker run --privileged --rm tonistiigi/binfmt --install all
+      echo "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USERNAME" --password-stdin
 
       # Use existing push script (non-interactive mode)
       export CI_MODE=true

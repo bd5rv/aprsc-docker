@@ -9,6 +9,7 @@
 ├── scripts/
 │   ├── detect-upstream.sh       # 检测上游 hessu/aprsc 更新（对比已发布镜像的标签）
 │   ├── build-needed.sh          # 判断本次流水线是否需要构建/发布
+│   ├── update-dockerhub-description.sh  # 发布并校验 Docker Hub 介绍
 │   ├── test-container.sh        # 基础容器测试
 │   ├── test-aprs-is.sh          # APRS-IS 连接测试
 │   ├── test-web.sh              # Web 界面测试
@@ -34,6 +35,10 @@
 - 本仓库镜像输入变更（`Dockerfile`、`entrypoint.sh`、`check/`、`.dockerignore`）→ 需要
 - `FORCE_BUILD=true` → 需要
 - 其余（例如只改 README 或 CI 配置）→ 跳过构建，也**不重新发布 `latest`**
+
+它由 `build-needed` 作业（alpine，无 dind/QEMU，十几秒）执行，结果通过 dotenv 产物传给后续作业：
+`build-multiarch`、4 个 `test-*`、`push-to-dockerhub` 都会**在做任何重活之前**先看 `BUILD_NEEDED`，为 false 就立刻退出。
+这样纯文档提交的流水线只有 lint/detect/build-needed/description/sync 真正干活。
 
 ### test-container.sh
 测试容器基础功能。
