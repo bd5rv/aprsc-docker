@@ -25,12 +25,6 @@ echo -e "${BLUE}Multi-Architecture Docker Build & Push${NC}"
 echo -e "${BLUE}========================================${NC}"
 echo ""
 
-# Get aprsc full version by building a temporary version-detect image
-echo -e "${YELLOW}Detecting aprsc version...${NC}"
-
-# Build a fresh temporary image to detect the latest upstream version
-echo -e "${YELLOW}Building temporary image for version detection...${NC}"
-docker build --no-cache --quiet --target builder --build-arg APRSC_REF="${APRSC_REF}" -t aprsc-version-detect:tmp . > /dev/null 2>&1 || true
 # Prints the version of an aprsc binary from its --version output on stdin.
 # Reads the input to the end and avoids grep -P (absent in busybox) and
 # head (SIGPIPE with pipefail), so it is safe in the alpine CI images.
@@ -44,23 +38,44 @@ aprsc_version() {
     return 0
 }
 
-APRSC_FULL_VERSION=$(docker run --rm aprsc-version-detect:tmp /tmp/aprsc-install/opt/aprsc/sbin/aprsc --version 2>&1 | aprsc_version || true)
-docker rmi aprsc-version-detect:tmp > /dev/null 2>&1 || true
+# The version usually arrives from the pipeline (build-multiarch writes it to
+# a dotenv artifact after it has already built the image). Building a second
+# time just to read --version costs 10-70 minutes on CI and, when that hidden
+# build failed, this script used to fail with a misleading error.
+echo -e "${YELLOW}Detecting aprsc version...${NC}"
+APRSC_FULL_VERSION="${APRSC_FULL_VERSION:-${VERSION:-}}"
 
-# Fallback to existing local build if temporary build failed
-if [ -z "$APRSC_FULL_VERSION" ]; then
-    echo -e "${YELLOW}Falling back to existing local build...${NC}"
-    APRSC_FULL_VERSION=$(docker run --rm aprsc-docker-aprsc:latest /opt/aprsc/sbin/aprsc --version 2>/dev/null | aprsc_version || true)
+if [ -n "$APRSC_FULL_VERSION" ]; then
+    echo -e "${GREEN}Using version from the pipeline: ${APRSC_FULL_VERSION}${NC}"
+else
+    echo -e "${YELLOW}No version in the environment - building a temporary image to detect it...${NC}"
+    DETECT_LOG="$(mktemp)"
+    if docker build --no-cache --quiet --target builder --build-arg APRSC_REF="${APRSC_REF}" \
+            -t aprsc-version-detect:tmp . > "$DETECT_LOG" 2>&1; then
+        APRSC_FULL_VERSION=$(docker run --rm aprsc-version-detect:tmp \
+            /tmp/aprsc-install/opt/aprsc/sbin/aprsc --version 2>&1 | aprsc_version || true)
+    else
+        echo -e "${RED}Version-detect build failed:${NC}"
+        tail -20 "$DETECT_LOG"
+    fi
+    rm -f "$DETECT_LOG"
+    docker rmi aprsc-version-detect:tmp > /dev/null 2>&1 || true
+
+    # Last resort: an image that was built locally already
+    if [ -z "$APRSC_FULL_VERSION" ]; then
+        for img in "${DOCKERHUB_USERNAME}/${IMAGE_NAME}:test" "${DOCKERHUB_USERNAME}/${IMAGE_NAME}:latest" aprsc; do
+            APRSC_FULL_VERSION=$(docker run --rm "$img" /opt/aprsc/sbin/aprsc --version 2>/dev/null | aprsc_version || true)
+            if [ -n "$APRSC_FULL_VERSION" ]; then
+                echo -e "${YELLOW}Using version from local image ${img}${NC}"
+                break
+            fi
+        done
+    fi
 fi
 
-# Final fallback
 if [ -z "$APRSC_FULL_VERSION" ]; then
     echo -e "${RED}ERROR: Could not detect aprsc version${NC}"
-    exit 1
-fi
-
-if [ -z "$APRSC_FULL_VERSION" ]; then
-    echo -e "${RED}ERROR: Could not detect aprsc version${NC}"
+    echo -e "${RED}       Set APRSC_FULL_VERSION=<version> or build the image first.${NC}"
     exit 1
 fi
 

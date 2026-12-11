@@ -15,24 +15,57 @@ ARG APRSC_REF=main
 RUN echo "Building on $BUILDPLATFORM for $TARGETPLATFORM (arch: $TARGETARCH)"
 
 # Install build dependencies
-RUN apk add --no-cache \
-    build-base \
-    gcc \
-    make \
-    git \
-    ca-certificates \
-    libevent-dev \
-    openssl-dev \
-    lksctp-tools-dev \
-    libcap-dev \
-    protobuf-c-dev \
-    protobuf-c-compiler \
-    perl
+# (the package repositories are slow and occasionally drop a connection, so
+# retry before failing the whole build)
+RUN set -eux; \
+    for i in 1 2 3; do \
+        apk add --no-cache \
+            build-base \
+            gcc \
+            make \
+            git \
+            ca-certificates \
+            libevent-dev \
+            openssl-dev \
+            lksctp-tools-dev \
+            libcap-dev \
+            protobuf-c-dev \
+            protobuf-c-compiler \
+            perl && break; \
+        echo "apk add attempt $i failed, retrying" >&2; \
+        sleep 10; \
+    done
 
-# Clone aprsc source code from GitHub
+# Fetch the aprsc source revision we build.
+#
+# A plain "git clone" of the whole history is both slow and fragile on our
+# runners (HTTP/2 transfers get reset mid-transfer: "curl 92 ... stream not
+# closed cleanly"). Fetch just the one commit with HTTP/1.1 and retry.
+#
+# aprsc derives its version string from "git describe" as "g<short sha>",
+# which needs tags and history. A one-commit fetch has neither, so record the
+# same value in src/GITVERSION (the file src/Makefile.in falls back to when
+# .git is absent) and drop .git. Result: "3.0.2-g50353cb", identical to a
+# full clone.
 WORKDIR /tmp
-RUN git clone https://github.com/hessu/aprsc.git aprsc && \
-    cd /tmp/aprsc && git checkout "${APRSC_REF}"
+RUN set -eux; \
+    git init -q aprsc; \
+    cd aprsc; \
+    git remote add origin https://github.com/hessu/aprsc.git; \
+    attempts=0; \
+    until git -c http.version=HTTP/1.1 fetch --depth 1 origin "${APRSC_REF}"; do \
+        attempts=$((attempts + 1)); \
+        if [ "$attempts" -ge 5 ]; then \
+            echo "git fetch of ${APRSC_REF} failed after $attempts attempts" >&2; \
+            exit 1; \
+        fi; \
+        echo "git fetch attempt $attempts failed, retrying" >&2; \
+        sleep $((attempts * 10)); \
+    done; \
+    git -c advice.detachedHead=false checkout -q FETCH_HEAD; \
+    printf 'g%s\n' "$(git rev-parse --short=7 HEAD)" > src/GITVERSION; \
+    rm -rf .git; \
+    cat src/GITVERSION
 
 # Compile and install
 WORKDIR /tmp/aprsc/src
@@ -59,15 +92,21 @@ LABEL org.opencontainers.image.title="aprsc-docker" \
       org.opencontainers.image.revision="${APRSC_REF}" \
       org.opencontainers.image.licenses="MIT"
 
-# Install runtime dependencies
-RUN apk add --no-cache \
-    libevent \
-    libssl3 \
-    libcrypto3 \
-    lksctp-tools \
-    libcap \
-    protobuf-c \
-    tini
+# Install runtime dependencies (retry: the package mirror occasionally drops
+# connections on our runners)
+RUN set -eux; \
+    for i in 1 2 3; do \
+        apk add --no-cache \
+            libevent \
+            libssl3 \
+            libcrypto3 \
+            lksctp-tools \
+            libcap \
+            protobuf-c \
+            tini && break; \
+        echo "apk add attempt $i failed, retrying" >&2; \
+        sleep 10; \
+    done
 
 # Copy compiled files from builder stage
 COPY --from=builder /tmp/aprsc-install /
